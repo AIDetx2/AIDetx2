@@ -1,0 +1,6 @@
+*.zip
+DataPreparation/data/
+DataPreparation/datasets/
+DataPreparation/gutenberg_dataset
+venv
+artigos
