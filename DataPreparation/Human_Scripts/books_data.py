@@ -6,6 +6,7 @@ import re
 
 
 # falta limpar chapters e parte inicial de cada livro(ou retiro só algumas partes)
+#vai deixar de ser usado
 
 class GutenbergDownloader:
     def __init__(self, output_dir="gutenberg_dataset"):

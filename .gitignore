@@ -2,5 +2,8 @@
 DataPreparation/data/
 DataPreparation/datasets/
 DataPreparation/gutenberg_dataset
+DataPreparation/pdfs
 venv
 artigos
+/File-Managers/
+Dataset

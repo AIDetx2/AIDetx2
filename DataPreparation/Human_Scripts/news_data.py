@@ -2,6 +2,10 @@ import csv
 import json
 import os
 import re
+import unicodedata
+import re
+from unidecode import unidecode
+
 
 def bbc_news(input_csv, output_jsonl):
     os.makedirs(os.path.dirname(output_jsonl) or ".", exist_ok=True)
@@ -23,31 +27,74 @@ def bbc_news(input_csv, output_jsonl):
     print(f"Exported to {output_jsonl}")
 
 def clean_text(text: str) -> str:
-    """Clean text by removing unwanted escapes, newlines, and extra spaces."""
+    #print("text",text)
+    # PRIMEIRO: Substituir quebras de linha por espaços
+    text = text.replace('\\n"', '"')  # This handles \" in source
+    text = text.replace('\n', ' ')
+    text = text.replace('\r', ' ')
     
-    text = text.replace('\\n', ' ')
-    text = text.replace('\\t', ' ')
-    text = text.replace('\\r', ' ')
-    text = text.replace('\\\\', ' ')
+    # Normalize Unicode
+    text = unicodedata.normalize("NFKC", text)
+
+    # Usa unidecode para transliterar automaticamente
+    # α → a, β → b, λ → l, etc.
+    text = unidecode(text)  # Descomenta se quiseres tudo em ASCII
+    # Remove control chars
+    text = re.sub(r"[\x00-\x08\x0B-\x0C\x0E-\x1F\x7F]", "", text)
+
+    # Remove HTML tags (including content inside)
+    text = re.sub(r'<[^>]+>', '', text)
+
+    text = re.sub(r'<\w+\s*$', '', text)
+
+    text = re.sub(r'\(Source:\s*[^)]*\)', '', text, flags=re.IGNORECASE)
+
+    # Remove various timestamp/datestamp patterns
+    # Remove timestamp patterns with optional trailing words like "Report:"
+    # Matches: "Updated: ... 2015 | Posted: ... 2015 Report:"
+    text = re.sub(
+        r'(Updated|Posted|Published|Modified|Last\s+Updated):\s*[^\|]*?\d{4}(\s*\|\s*(Updated|Posted|Published|Modified|Last\s+Updated):\s*[^\|]*?\d{4})*\s*(\w+:)?',
+        '',
+        text,
+        flags=re.IGNORECASE
+    )
     
-    text = text.replace('\\', '')
+    # Remove remaining pipes and colons at the start
+    text = re.sub(r'^\s*[\|\:]+\s*', '', text)
+
+    text = re.sub(r'^\s*>\s*Top\s+News\s*', '', text, flags=re.IGNORECASE)
     
-    backslash_after = text.count('\\')
-    if backslash_after > 0:
-        print(f"⚠️ AINDA RESTAM {backslash_after} backslashes após limpeza!")
+    # Fix hyphen breaks
+    text = re.sub(r"(\w)-\s+(\w)", r"\1\2", text)
     
-    text = re.sub(r'[\r\n\t]+', ' ', text)
-    
-    text = re.sub(r'\s+', ' ', text)
+    # Comprimir espaços múltiplos
+    text = re.sub(r" {2,}", " ", text)
     
     text = text.strip()
     return text
 
+def is_valid_text(text: str) -> bool:
+    """Check if text should be included in the dataset"""
+    
+    # Reject if contains form/template placeholders
+    invalid_patterns = [
+        r'\{\*\s*#',  # Matches {* #...
+        r'\*\}',      # Matches *}
+        r'registration.*Blank',  # Form field patterns
+        r'emailAddress.*Blank',
+    ]
+    
+    for pattern in invalid_patterns:
+        if re.search(pattern, text, re.IGNORECASE):
+            return False
+    
+    return True
 
 def other_news(input_dir, output_jsonl, min_words=100):
     os.makedirs(os.path.dirname(output_jsonl) or ".", exist_ok=True)
     count_total = 0
     count_added = 0
+    count_rejected = 0
 
     for root, _, files in os.walk(input_dir):
         for file in files:
@@ -64,8 +111,17 @@ def other_news(input_dir, output_jsonl, min_words=100):
                 if not text:
                     continue
 
+                if not is_valid_text(text):
+                    count_rejected += 1
+                    continue
+
                 text = clean_text(text)
                 word_count = len(text.split())
+
+                if not is_valid_text(text):
+                    count_rejected += 1
+                    continue
+
                 if word_count < min_words:
                     continue
 
@@ -81,15 +137,15 @@ def other_news(input_dir, output_jsonl, min_words=100):
             except (json.JSONDecodeError, UnicodeDecodeError) as e:
                 print(f"Skipped {file_path}: {e}")
 
-    print(f"Processed {count_total} files, added {count_added} (≥{min_words} words, cleaned) to {output_jsonl}")
+    print(f"Processed {count_total} files, added {count_added}, rejected {count_rejected} (≥{min_words} words, cleaned) to {output_jsonl}")
 
 
 
 def main():
-    #bbc_news("data/bbc-news-data.csv", "datasets/human/human_data.jsonl")
+    bbc_news("data/bbc-news-data.csv", "datasets/human/human_data_b.jsonl")
     other_news("data/political_news_articles/news","datasets/human/human_data.jsonl")
     other_news("data/finance/news1","datasets/human/human_data.jsonl")
-    """ other_news("data/finance/news2","datasets/human/human_data.jsonl")
+    other_news("data/finance/news2","datasets/human/human_data.jsonl")
     other_news("data/finance/news3","datasets/human/human_data.jsonl")
     other_news("data/finance/news4","datasets/human/human_data.jsonl")
     other_news("data/sports/news","datasets/human/human_data.jsonl")
@@ -100,10 +156,9 @@ def main():
     other_news("data/travel/news3","datasets/human/human_data.jsonl")
     other_news("data/travel/news4","datasets/human/human_data.jsonl")
     other_news("data/world/news1","datasets/human/human_data.jsonl")
- """
     
 if __name__ == "__main__":
-    #main()
+    main()
     # Depois de correr o script, lê o ficheiro JSONL de volta
     # Depois de correr o script, lê o ficheiro JSONL de volta
     #with open("datasets/human/human_data.jsonl", "r", encoding="utf-8") as f:
