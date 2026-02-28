@@ -1,4 +1,7 @@
-equests 
-feedparser 
+requests
+feedparser
 PyMuPDF
-unicode
+tqdm
+Unidecode
+beautifulsoup4
+pdfplumber
