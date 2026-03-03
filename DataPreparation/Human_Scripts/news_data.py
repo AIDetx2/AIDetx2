@@ -74,26 +74,6 @@ def clean_text(text: str) -> str:
     text = text.strip()
     return text
 
-""" def is_valid_text(text: str) -> bool:
-    #Check if text should be included in the dataset
-    
-    # Reject if contains form/template placeholders
-    invalid_patterns = [
-        r'\{\*\s*#',  # Matches {* #...
-        r'\*\}',      # Matches *}
-        r'registration.*Blank',  # Form field patterns
-        r'emailAddress.*Blank',
-        r'#registrationForm',  # Registration form markers
-        r'traditionalRegistration',  # Form field patterns
-        r'Sign\s+In\s+\{\*',  # Sign in forms
-    ]
-    
-    for pattern in invalid_patterns:
-        if re.search(pattern, text, re.IGNORECASE):
-            return False
-    
-    return True """
-
 def is_valid_text(text: str) -> bool:
     """Check if text should be included in the dataset"""
     
@@ -138,56 +118,6 @@ def is_valid_text(text: str) -> bool:
         return False
     
     return True
-
-""" def other_news(input_dir, output_jsonl, min_words=100):
-    os.makedirs(os.path.dirname(output_jsonl) or ".", exist_ok=True)
-    count_total = 0
-    count_added = 0
-    count_rejected = 0
-    count_duplicates = 0
-
-    for root, _, files in os.walk(input_dir):
-        for file in files:
-            if not file.endswith(".json"):
-                continue
-
-            file_path = os.path.join(root, file)
-            count_total += 1
-            try:
-                with open(file_path, "r", encoding="utf-8") as f:
-                    data = json.load(f)
-
-                text = data.get("text", "")
-                if not text:
-                    continue
-
-                if not is_valid_text(text):
-                    count_rejected += 1
-                    continue
-
-                text = clean_text(text)
-                word_count = len(text.split())
-
-                if not is_valid_text(text):
-                    count_rejected += 1
-                    continue
-
-                if word_count < min_words:
-                    continue
-
-                entry = {
-                    "label": "human",
-                    "text": text
-                }
-
-                with open(output_jsonl, "a", encoding="utf-8") as out:
-                    out.write(json.dumps(entry, ensure_ascii=False) + "\n")
-                    count_added += 1
-
-            except (json.JSONDecodeError, UnicodeDecodeError) as e:
-                print(f"Skipped {file_path}: {e}")
-
-    print(f"Processed {count_total} files, added {count_added}, rejected {count_rejected} (≥{min_words} words, cleaned) to {output_jsonl}") """
 
 def other_news(input_dir, output_jsonl, min_words=100):
     os.makedirs(os.path.dirname(output_jsonl) or ".", exist_ok=True)
@@ -278,10 +208,3 @@ def main():
     
 if __name__ == "__main__":
     main()
-    # Depois de correr o script, lê o ficheiro JSONL de volta
-    # Depois de correr o script, lê o ficheiro JSONL de volta
-    #with open("datasets/human/human_data.jsonl", "r", encoding="utf-8") as f:
-    #    first_line = f.readline()
-    #    data = json.loads(first_line)
-    #    print("Texto do primeiro item:")
-    #    print(data["text"][:1000])

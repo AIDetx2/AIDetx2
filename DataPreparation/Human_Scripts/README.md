@@ -1,2 +1,143 @@
 # AI-Text Detection Dataset
-## Human Part
+## Human Text Datase Generation
+
+To construct the human-written portion of the dataset, it was necessary to collect texts from multiple reliable sources where authorship by humans could be confidently verified.
+
+This document describes the scripts developed to retrieve, process, and prepare textual data from the various sources used in the generation of the human component of the dataset.
+
+### Data Sources
+
+The human-written dataset was compiled from several reliable sources, including:
+
+- **ArXiv**  
+- **Project Gutenberg**  
+- **Open Library**  
+- **BBC News dataset**  
+- **Web Crawl News**  
+
+The following sections provide a detailed explanation of the scripts developed to collect and process texts from each of these sources.
+
+## BBC & Web News Dataset Processing Script
+
+The **news_data.py** script processes multiple news sources in order to construct part of the human-written portion of the dataset. It reads raw textual data obtained from various news crawls covering publications up to 2017, applies a series of cleaning and validation procedures, removes duplicate entries, and exports the resulting high-quality text samples into a structured JSONL file.
+
+The main components of the script are:
+
+1. `bbc_news()` – Processes the BBC News dataset provided in CSV format.
+2. `other_news()` – Processes JSON-based news datasets (politics, finance, sports, technology, travel, and world news).  
+   Separate functions are implemented because the BBC dataset and the remaining news datasets follow different structural formats.
+3. `clean_text()` – Performs text normalization and removes unwanted artifacts.
+4. `is_valid_text()` – Filters out low-quality, corrupted, or template-based content.
+5. `main()` – Coordinates the execution of all processing functions and generates the final JSONL dataset.
+
+As input, the script receives directories containing JSON files for each respective news source (as well as the BBC CSV file). It then produces a consolidated JSONL file containing all processed news articles in the following format:
+
+```json
+{
+  "label": "human",
+  "text": "<cleaned text>"
+}
+```
+
+## Scientific Data
+
+### Scientific Data – arXiv Categories Collection
+
+To collect scientific papers written by humans for the dataset, arXiv was used as a primary source. Since arXiv provides an API that allows querying papers by subject category, it was first necessary to obtain a complete list of available categories. For this purpose, the auxiliary script **get_subjects.py** was developed. This script scrapes the official arXiv taxonomy page, extracts all category codes and their corresponding descriptions, and stores them in a structured format (optionally exporting them to a JSON file). These categories are then used to systematically query the arXiv API when retrieving scientific articles for the human-written portion of the dataset.
+
+### Scientific Data – arXiv Paper Collection
+
+To construct the scientific portion of the human-written dataset, a dedicated script was developed to automatically retrieve, download, and process papers from arXiv. This script interacts directly with the arXiv API, downloads the corresponding PDF files, extracts their textual content, and converts them into a structured JSONL dataset suitable for training.
+
+The script performs the following main steps:
+
+1. Queries the arXiv API using subject categories.
+2. Filters papers by publication year (≤ 2017).
+3. Removes duplicate entries based on paper ID and normalized title.
+4. Downloads the corresponding PDF files.
+5. Extracts the main body text (excluding references and initial text(title, authors,...)).
+6. Cleans and normalizes the extracted text.
+7. Writes each processed paper to a JSONL file in the following format:
+
+```json
+{
+  "label": "human",
+  "text": "<cleaned text>"
+}
+```
+
+The script uses the official arXiv API:
+
+- https://export.arxiv.org/api/query
+
+Since the API imposes limits on the number of results per request, the script implements the following strategies:
+
+#### Query Strategy
+
+- **Category Chunking**  
+  Splits categories into small chunks (2 categories per chunk) to avoid overly long queries.
+
+- **Pagination (Batch Retrieval)**  
+  Retrieves results in batches, since the arXiv API has a maximum limit of **2000 results per query response**.
+
+- **Year Filtering**  
+  Applies a year filter to ensure that only papers published **up to 2017** are included.
+
+- **Rate Limiting Compliance**  
+  Introduces a mandatory delay of **3 seconds between requests**, as recommended in the [arXiv API User’s Manual](https://info.arxiv.org/help/api/user-manual.html#api_response)
+
+---
+
+#### Duplicate Detection Strategy
+
+Duplicate detection is performed using:
+
+- **Base arXiv Identifier**  
+  Uses the core arXiv ID while ignoring version suffixes (e.g., `v1`, `v2`).
+
+- **Normalized Paper Title**  
+  Compares a normalized version of the paper title to detect potential duplicates.
+
+
+#### PDF Download and Rate Limiting
+
+After retrieving metadata, the script downloads each paper’s PDF file. To avoid rate limiting and CAPTCHA blocks:
+
+- A delay is enforced before each download.
+- Retries with exponential backoff are implemented.
+- Files are validated to ensure they are actual PDFs (not HTML error pages).
+- Corrupted or incomplete files are removed automatically.
+
+#### Text Extraction and Cleaning
+
+Text is extracted from the PDF files using [PyMuPDF](https://pymupdf.readthedocs.io/en/latest/). The script attempts to:
+
+- Remove front matter before the main content (e.g., text before “Abstract” or “Introduction”).
+- Remove trailing sections such as “References” or “Bibliography”.
+- Extract only the main body of the paper.
+
+The extracted text is then normalized by:
+- Removing line breaks and control characters.
+- Normalizing Unicode characters.
+- Transliteration to ASCII using unidecode.
+- Fixing broken hyphenation.
+- Compressing multiple spaces.
+
+This ensures a clean and consistent textual format suitable for training.
+
+#### Dataset construction and Resumability 
+
+The dataset is built incrementally and written directly to disk in JSONL format. The script includes:
+
+- A configurable dataset size limit (in bytes).
+- Since the execution of the script can be time-consuming, the `START_FROM_PAPER` parameter was introduced to enable resumability. This parameter allows the script to continue from a specific paper index in case of interruption, avoiding the need to restart the entire collection procedure. For consistency and correctness, this resumption mechanism requires that the main configuration parameters (such as `year`, `max_results_per_category`, and `category_chunk_size`) remain unchanged between executions.
+- Continuous flushing to disk to prevent data loss in case of interruption.
+
+To further filter any inconsistencies in the dataset, the script **arxiv_dataset_cleaner.py** was created. This complementary script performs a final validation and normalization step over the previously collected arXiv data. It removes malformed or empty entries, normalizes whitespace, filters out texts below a minimum character threshold, and discards non-English documents using automatic language detection, ensuring that only fully English texts are retained, since some entries contained mixed languages which were excluded from the final dataset.
+Additionally, long documents are split into fixed-size blocks to ensure uniformity across samples, while very small residual fragments are ignored. The resulting cleaned and standardized text blocks are then exported into a new JSONL file, preserving the original label structure and improving the overall quality and consistency of the dataset.
+
+
+
+
+
+

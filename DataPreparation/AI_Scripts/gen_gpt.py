@@ -830,6 +830,8 @@ def generate_texts(num_texts: int = 10_000,
         for i in range(num_texts)
     ]
 
+    tasks.sort(key=lambda x: generator.text_types[x[1]]["max_tokens"])
+
     start_time = time.time()
     completed = 0
 
