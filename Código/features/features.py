@@ -5,6 +5,10 @@ from collections import Counter
 import string
 import nltk
 from nltk.tokenize import word_tokenize
+import numpy as np
+from wordfreq import word_frequency
+from sentence_transformers import SentenceTransformer
+from sklearn.metrics.pairwise import cosine_similarity
 
 class Features:
     def __init__(self):
@@ -162,7 +166,6 @@ class Features:
                     'JJ', 'RB', 'PRP', 'DT', 'IN']
         return {tag: counts.get(tag, 0) / total for tag in key_tags}
     
-    #Not sure if it is relevant but I will add it anyway
     def sentence_length_variance(self, text):
         """
         Variance in sentence lengths. AI text tends to have lower variance
@@ -173,4 +176,84 @@ class Features:
             return 0
         lengths = [len(s.split()) for s in sentences]
         return float(np.var(lengths))
+    
+    def hapax_ratio(self, words):
+        """Ratio of words appearing exactly once. Low in AI text (less vocabulary risk-taking)."""
+        counts = Counter(words)
+        return sum(1 for c in counts.values() if c == 1) / len(words) if words else 0
 
+    def uncommon_word_ratio(self, words, threshold=1e-6, lang="en"):
+        """Ratio of low-frequency words. AI tends to use safer, more common vocabulary."""
+        if not words:
+            return 0
+        rare = sum(1 for w in words if word_frequency(w.lower(), lang) < threshold)
+        return rare / len(words)
+
+    def zipf_deviation(self, words):
+        """
+        KL divergence between observed word frequency distribution and ideal Zipf.
+        AI text often deviates less from Zipf (more 'average' distribution).
+        """
+        if not words:
+            return 0
+        counts = Counter(words)
+        observed = np.array(sorted(counts.values(), reverse=True), dtype=float)
+        observed /= observed.sum()
+        ranks = np.arange(1, len(observed) + 1)
+        zipf = 1.0 / ranks
+        zipf /= zipf.sum()
+        # KL divergence (clip to avoid log(0))
+        observed = np.clip(observed, 1e-10, None)
+        zipf = np.clip(zipf[:len(observed)], 1e-10, None)
+        return float(np.sum(observed * np.log(observed / zipf)))
+
+    def semantic_similarity_to_reference(self, text, reference_embeddings, model=None):
+        """
+        Cosine similarity between text embedding and mean of reference corpus embeddings.
+        Call once per corpus to pre-compute reference_embeddings.
+        """
+        if model is None:
+            model = SentenceTransformer("all-MiniLM-L6-v2")
+        emb = model.encode([text])
+        return float(cosine_similarity(emb, reference_embeddings.mean(axis=0, keepdims=True))[0][0])
+
+    def perplexity(self, text: str, order=1):
+        """
+        PPM-based perplexity. AI text tends to have lower, more uniform perplexity
+        since it generates high-probability sequences.
+        """
+        if not text:
+            return None
+        try:
+            model = vomm.ppm()
+            data = [ord(c) for c in text]
+            model.fit(data, d=order)
+            log_prob = model.logpdf(data) / math.log(2)
+            return 2 ** (-log_prob / len(data))
+        except Exception as e:
+            print(f"Warning: perplexity failed: {e}", flush=True)
+            return None
+        
+    FUNCTION_WORDS = set(["the","a","an","in","on","at","to","for","of","and","or","but","is","are","was","were","be","been","it","this","that","these","those","i","you","he","she","we","they"])
+    def lexical_density(self, words):
+        """Ratio of content words to total words. AI text tends to be higher (more formal)."""
+        if not words:
+            return 0
+        content = sum(1 for w in words if w.lower() not in self.FUNCTION_WORDS)
+        return content / len(words)
+
+    def semantic_coherence(self, text, model=None):
+        if model is None:
+            model = SentenceTransformer("all-MiniLM-L6-v2")
+        sentences = [s.strip() for s in text.split('.') if s.strip()]
+        if len(sentences) < 2:
+            return {"coherence_mean": 0, "coherence_variance": 0}
+        embeddings = model.encode(sentences)
+        similarities = [
+            cosine_similarity([embeddings[i]], [embeddings[i+1]])[0][0]
+            for i in range(len(embeddings) - 1)
+        ]
+        return {
+            "coherence_mean":     float(np.mean(similarities)),
+            "coherence_variance": float(np.var(similarities))
+        }
