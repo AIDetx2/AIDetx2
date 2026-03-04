@@ -138,6 +138,89 @@ Additionally, long documents are split into fixed-size blocks to ensure uniformi
 
 
 
+## ProjectGutenberg books
 
+To add more diversity to the dataset, some books from open library were obtained. To obtaine them it was created a script 
+# Finish This Later
+
+## Open Library
+
+To complemente the dataset even more, literary works were collected from Open Library. The script **books_internet_archive.py** was developed to automatically search, filter, and download Enlgish-language public domain books through the Open Library API and the Internet Archive infrastructure.
+
+The script retrieves metadata from Open Library and downloads plain text versions of books hosted on the Internet Archive. Its primary objective is to construct a balanced literary corpus while ensuring:
+
+- Only English-language texts are included,
+- Only publicly accessible and unrestricted items are downloaded,
+- Duplicate or overlapping sources (e.g., Project Gutenberg) are excluded,
+- A maximum number of books per publication year is enforced.
+
+This ensures temporal balance and avoids over-representation of specific historical periods.
+
+---
+
+### Controlled Year-Based Sampling
+
+To guarantee diversity across time, the script supports downloading books within a specified year range (e.g., 1800–2017). A configurable parameter (`max_books_per_year`) limits the number of books collected per year (e.g., 8 books per year).
+
+This design prevents dataset skewness toward years with high availability and ensures a more uniform temporal distribution of literary material.
+
+The script also supports resumability by:
+
+- Tracking previously downloaded files,
+- Storing metadata in a CSV file,
+- Maintaining per-year counters to avoid exceeding yearly caps during resumed executions.
+
+---
+
+### Filtering and Validation
+
+Several filtering steps are applied before downloading a book:
+
+1. Exclusion of Project Gutenberg sources to avoid duplication with previously collected data.
+2. Verification that the work has full-text availability.
+3. Removal of restricted-access items.
+4. Language validation using Internet Archive metadata.
+5. Exclusion of special collections (e.g., print-disabled items).
+6. Validation of OCR-detected language where available.
+
+Only items that pass all filtering criteria are considered eligible for download.
+
+---
+
+### Download Strategy and Robustness
+
+The script is designed for large-scale collection and therefore includes:
+
+- Multi-threaded downloading (ThreadPoolExecutor) to improve efficiency.
+- Automatic handling of rate limits (HTTP 429/403) with exponential backoff.
+- Retry mechanisms for temporary server errors (HTTP 500/503).
+- Metadata validation before file storage.
+
+Downloaded texts are saved in plain `.txt` format, and associated metadata (filename and publication year) is recorded in a structured CSV file.
+
+---
+
+### Metadata Normalization
+
+An auxiliary function is provided to update missing or inconsistent publication years. Since historical records may contain ambiguous year formats (e.g., ranges or incomplete dates), the script:
+
+- Extracts valid four-digit year values,
+- Resolves narrow year ranges by computing their midpoint,
+- Discards overly ambiguous or unreliable year spans.
+
+This step ensures consistent and analyzable temporal metadata across the literary corpus.
+
+---
+
+
+
+
+
+
+### Role in the Overall Dataset
+
+This module is responsible for constructing the literary component of the human-written dataset. Together with scientific papers and news articles, it contributes stylistic and structural diversity, capturing narrative prose distinct from journalistic and academic writing.
+
+By enforcing strict filtering, temporal balancing, and resumability, the script ensures that the literary corpus remains clean, balanced, and reproducible.
 
 

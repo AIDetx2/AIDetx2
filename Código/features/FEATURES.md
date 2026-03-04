@@ -1,7 +1,7 @@
 # Features
 
 - Compression Ratio
-- NRC
+- NRC(implementação errada)-> Usar usar contexto 1/2
 - Entropy Ratio
 - Shannon Entropy
 - Average word length
@@ -11,11 +11,11 @@
 - Repetition Rate
 - Bigram Repetition Rate
 - Burstiness(Measures how bursty word usage is (clustered vs uniform))
-- POS tags distributio
+- POS tags distribution
 - Sentence Length Variance
-- Hapax Ratio
+- Hapax Ratio: words that appear exactly once in a text.
 - Uncommon Word Ratio
-- Zipf Deviation
+- Zipf Deviation: It measures how much a text's actual word frequency distribution deviates from the ideal Zipf distribution, using KL divergence.
 - Perplexity
 - Lexical density
 - Semantic Coherence (measures how smoothly a text flows semantically from sentence to sentence. The hypothesis is that AI text maintains suspiciously uniform coherence — every sentence connects naturally to the next because the model always generates high-probability continuations. Human text is more erratic )
