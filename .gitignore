@@ -7,3 +7,6 @@ venv
 artigos
 /File-Managers/
 Dataset
+Código/venv
+Código/features/__pycache__/
+Código/features/human_dataset_final.jsonl

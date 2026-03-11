@@ -48,10 +48,40 @@ class BatchTextGenerator:
         # Prompt templates organized by length
         self.text_types = {
             # Long-form content (1000+ words)
+            "analysis": {
+                "prompt": "Write a comprehensive in-depth analysis of at least 1000 words about {}. Evaluate causes in detail, explore multiple implications, provide thorough evidence, consider different perspectives, and reach well-supported conclusions.",
+                "min_tokens": 800,
+                "max_tokens": 1200,
+            },
+            "opinion_piece": {
+                "prompt": "Write a comprehensive opinion piece of at least 1000 words debating {}. Present a strong, well-supported viewpoint with detailed arguments, evidence, counterarguments, rebuttals, examples, and persuasive conclusion.",
+                "min_tokens": 800,
+                "max_tokens": 1000,
+            },
+            "motivational_speech": {
+                "prompt": "Write a comprehensive, powerful motivational speech about {} that is at least 1000 words long. Include inspiring stories, personal anecdotes, emotional appeals, practical advice, call-to-action, and uplifting conclusion.",
+                "min_tokens": 800,
+                "max_tokens": 1000,
+            },
+            "research_outline": {
+                "prompt": "Write a comprehensive academic research outline of at least 1000 words focused on {}. Include detailed introduction, literature review, research questions, comprehensive methodology, expected findings, implications, and thorough bibliography structure.",
+                "min_tokens": 800,
+                "max_tokens": 1100,
+            },
             "story": {
                 "prompt": "Write a comprehensive and detailed creative story about {}. The story should be at least 1000 words long. Make it engaging, vivid, and include detailed descriptions, character development, plot progression, and a satisfying conclusion. Expand on scenes, dialogue, and emotions.",
                 "min_tokens": 800,
                 "max_tokens": 1300,
+            },
+             "report": {
+                "prompt": "Write a comprehensive formal report about {} that is at least 1000 words long. Structure it with an executive summary, introduction, methodology, detailed findings in multiple sections, comprehensive analysis, data interpretation, and thorough conclusions with recommendations.",
+                "min_tokens": 800,
+                "max_tokens": 1200,
+            },
+            "news_article": {
+                "prompt": "Write a comprehensive news-style article of at least 1000 words reporting on {}. Keep it objective and factual. Include the lead, detailed background, multiple quotes, different perspectives, context, implications, and thorough coverage of all aspects.",
+                "min_tokens": 800,
+                "max_tokens": 1200,
             },
             "article": {
                 "prompt": "Write a comprehensive, in-depth informative article about {} that is at least 1000 words long. Include detailed facts, insights, multiple perspectives, examples, expert opinions, historical context, current implications, and future outlook. Break it into clear sections with thorough explanations.",
@@ -78,36 +108,6 @@ class BatchTextGenerator:
                 "min_tokens": 800,
                 "max_tokens": 1200,
             },
-            "report": {
-                "prompt": "Write a comprehensive formal report about {} that is at least 1000 words long. Structure it with an executive summary, introduction, methodology, detailed findings in multiple sections, comprehensive analysis, data interpretation, and thorough conclusions with recommendations.",
-                "min_tokens": 800,
-                "max_tokens": 1200,
-            },
-            "news_article": {
-                "prompt": "Write a comprehensive news-style article of at least 1000 words reporting on {}. Keep it objective and factual. Include the lead, detailed background, multiple quotes, different perspectives, context, implications, and thorough coverage of all aspects.",
-                "min_tokens": 800,
-                "max_tokens": 1200,
-            },
-            "analysis": {
-                "prompt": "Write a comprehensive in-depth analysis of at least 1000 words about {}. Evaluate causes in detail, explore multiple implications, provide thorough evidence, consider different perspectives, and reach well-supported conclusions.",
-                "min_tokens": 800,
-                "max_tokens": 1200,
-            },
-            "opinion_piece": {
-                "prompt": "Write a comprehensive opinion piece of at least 1000 words debating {}. Present a strong, well-supported viewpoint with detailed arguments, evidence, counterarguments, rebuttals, examples, and persuasive conclusion.",
-                "min_tokens": 800,
-                "max_tokens": 1000,
-            },
-            "motivational_speech": {
-                "prompt": "Write a comprehensive, powerful motivational speech about {} that is at least 1000 words long. Include inspiring stories, personal anecdotes, emotional appeals, practical advice, call-to-action, and uplifting conclusion.",
-                "min_tokens": 800,
-                "max_tokens": 1000,
-            },
-            "research_outline": {
-                "prompt": "Write a comprehensive academic research outline of at least 1000 words focused on {}. Include detailed introduction, literature review, research questions, comprehensive methodology, expected findings, implications, and thorough bibliography structure.",
-                "min_tokens": 800,
-                "max_tokens": 1100,
-            },
 
             # Medium-form content (600-900 words)
             "summary": {
@@ -117,11 +117,6 @@ class BatchTextGenerator:
             },
             "pitch": {
                 "prompt": "Write a comprehensive startup pitch about {} that is at least 800 words long. Include detailed problem description, thorough solution explanation, market analysis, competitive landscape, business model, go-to-market strategy, team, traction, and funding ask.",
-                "min_tokens": 600,
-                "max_tokens": 900,
-            },
-            "definition": {
-                "prompt": "Provide a comprehensive, detailed definition of {} that is at least 800 words long. Include precise definition, extensive context, historical background, multiple examples, applications, related concepts, and implications.",
                 "min_tokens": 600,
                 "max_tokens": 900,
             },
@@ -136,6 +131,11 @@ class BatchTextGenerator:
                 "max_tokens": 800,
             },
 
+            "definition": {
+                "prompt": "Provide a comprehensive, detailed definition of {} that is at least 800 words long. Include precise definition, extensive context, historical background, multiple examples, applications, related concepts, and implications.",
+                "min_tokens": 600,
+                "max_tokens": 900,
+            },
             # Short-form content (200-400 words)
             "twitter_thread": {
                 "prompt": "Write a Twitter/X thread about {} that is between 200-300 words total. Start with a hook tweet, then break down key insights across 5-7 connected tweets. Make it informative, engaging, and easy to read. Use short punchy sentences and include practical takeaways.",
@@ -150,54 +150,6 @@ class BatchTextGenerator:
         }
 
         self.themes = [
-            # ── Technology & AI (original 10) ──────────────────────────────
-            "artificial intelligence in healthcare",
-            "machine learning ethics",
-            "future of automation",
-            "robotics in daily life",
-            "quantum computing basics",
-            "cybersecurity threats",
-            "blockchain applications",
-            "augmented reality in education",
-            "history of video game consoles",
-            "evolution of social media",
-
-            # ── Science & Space (original 10) ──────────────────────────────
-            "space exploration missions",
-            "life on Mars possibilities",
-            "black holes and spacetime",
-            "astronomy for beginners",
-            "climate change effects",
-            "renewable energy sources",
-            "marine biology discoveries",
-            "genetic engineering potential",
-            "volcanoes and tectonic plates",
-            "deep‑sea exploration",
-
-            # ── Academic Themes (original 10) ──────────────────────────────
-            "ancient Greek philosophy",
-            "modern economic theories",
-            "history of the Roman Empire",
-            "psychology of decision making",
-            "cognitive biases in humans",
-            "linguistics and language evolution",
-            "sociology of urban development",
-            "cultural anthropology",
-            "introduction to political science",
-            "ethics in scientific research",
-
-            # ── Art & Creativity (original 10) ─────────────────────────────
-            "digital art techniques",
-            "history of classical music",
-            "Renaissance art",
-            "contemporary architecture",
-            "film analysis techniques",
-            "creative writing tips",
-            "the world of graphic novels",
-            "photography composition rules",
-            "minimalist interior design",
-            "the evolution of fashion",
-
             # ── Extended Technology & Computing ────────────────────────────
             "the rise of large language models",
             "edge computing and IoT",
@@ -264,49 +216,53 @@ class BatchTextGenerator:
             "the economics of going green",
             "climate justice and equity",
 
-            # ── History & Culture ──────────────────────────────────────────
-            "the Ottoman Empire",
-            "the Silk Road trade routes",
-            "colonialism and its legacy",
-            "the French Revolution",
-            "World War I causes and consequences",
-            "the Cold War era",
-            "the civil rights movement",
-            "ancient Egyptian civilization",
-            "the Mongol Empire",
-            "Indigenous cultures of the Americas",
-            "the Industrial Revolution",
-            "the history of democracy",
-            "Japanese feudal society",
-            "the age of exploration",
-            "history of printing and publishing",
-            "the Viking age",
-            "African kingdoms and empires",
-            "the history of money and banking",
-            "the Black Death and its impact",
-            "the history of human migration",
+            # ── Technology & AI (original 10) ──────────────────────────────
+            "artificial intelligence in healthcare",
+            "machine learning ethics",
+            "future of automation",
+            "robotics in daily life",
+            "quantum computing basics",
+            "cybersecurity threats",
+            "blockchain applications",
+            "augmented reality in education",
+            "history of video game consoles",
+            "evolution of social media",
 
-            # ── Society & Psychology ───────────────────────────────────────
-            "social media and mental health",
-            "the psychology of persuasion",
-            "gender roles and society",
-            "income inequality causes",
-            "the science of happiness",
-            "tribalism in modern politics",
-            "cancel culture debate",
-            "the gig economy and workers",
-            "intergenerational trauma",
-            "the psychology of cults",
-            "social identity theory",
-            "the impact of poverty on development",
-            "community building in the digital age",
-            "the sociology of religion",
-            "body image and media influence",
-            "loneliness epidemic",
-            "emotional intelligence at work",
-            "the psychology of creativity",
-            "implicit bias and unconscious prejudice",
-            "the science of habit formation",
+            # ── Science & Space (original 10) ──────────────────────────────
+            "space exploration missions",
+            "life on Mars possibilities",
+            "black holes and spacetime",
+            "astronomy for beginners",
+            "climate change effects",
+            "renewable energy sources",
+            "marine biology discoveries",
+            "genetic engineering potential",
+            "volcanoes and tectonic plates",
+            "deep‑sea exploration",
+
+            # ── Academic Themes (original 10) ──────────────────────────────
+            "ancient Greek philosophy",
+            "modern economic theories",
+            "history of the Roman Empire",
+            "psychology of decision making",
+            "cognitive biases in humans",
+            "linguistics and language evolution",
+            "sociology of urban development",
+            "cultural anthropology",
+            "introduction to political science",
+            "ethics in scientific research",
+
+            # ── Art & Creativity (original 10) ─────────────────────────────
+            "digital art techniques",
+            "history of classical music",
+            "Renaissance art",
+            "contemporary architecture",
+            "film analysis techniques",
+            "creative writing tips",
+            "the world of graphic novels",
+            "photography composition rules",
+            "minimalist interior design",
+            "the evolution of fashion",
 
             # ── Business & Economics ───────────────────────────────────────
             "principles of behavioural economics",
@@ -375,6 +331,50 @@ class BatchTextGenerator:
             "extreme sports and risk‑taking",
             "women in sports history",
             "the business of professional football",
+
+            # ── History & Culture ──────────────────────────────────────────
+            "the Ottoman Empire",
+            "the Silk Road trade routes",
+            "colonialism and its legacy",
+            "the French Revolution",
+            "World War I causes and consequences",
+            "the Cold War era",
+            "the civil rights movement",
+            "ancient Egyptian civilization",
+            "the Mongol Empire",
+            "Indigenous cultures of the Americas",
+            "the Industrial Revolution",
+            "the history of democracy",
+            "Japanese feudal society",
+            "the age of exploration",
+            "history of printing and publishing",
+            "the Viking age",
+            "African kingdoms and empires",
+            "the history of money and banking",
+            "the Black Death and its impact",
+            "the history of human migration",
+
+            # ── Society & Psychology ───────────────────────────────────────
+            "social media and mental health",
+            "the psychology of persuasion",
+            "gender roles and society",
+            "income inequality causes",
+            "the science of happiness",
+            "tribalism in modern politics",
+            "cancel culture debate",
+            "the gig economy and workers",
+            "intergenerational trauma",
+            "the psychology of cults",
+            "social identity theory",
+            "the impact of poverty on development",
+            "community building in the digital age",
+            "the sociology of religion",
+            "body image and media influence",
+            "loneliness epidemic",
+            "emotional intelligence at work",
+            "the psychology of creativity",
+            "implicit bias and unconscious prejudice",
+            "the science of habit formation",
 
             # ── Philosophy & Ethics ────────────────────────────────────────
             "existentialism and modern life",

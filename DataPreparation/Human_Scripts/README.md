@@ -39,7 +39,7 @@ As input, the script receives directories containing JSON files for each respect
 }
 ```
 
-## Scientific Data
+## Scientific Data Processing Script
 
 ### Scientific Data – arXiv Categories Collection
 
@@ -138,10 +138,56 @@ Additionally, long documents are split into fixed-size blocks to ensure uniformi
 
 
 
-## ProjectGutenberg books
+## Literary Data – Project Gutenberg Collection
 
-To add more diversity to the dataset, some books from open library were obtained. To obtaine them it was created a script 
-# Finish This Later
+### Project Gutenberg Download Script
+
+To obtain literary texts from Project Gutenberg, a dedicated script was developed to automate the large-scale download of English-language books. The script uses the Project Gutenberg harvest interface, which provides HTML pages containing links to downloadable book archives.
+
+The process begins by retrieving these HTML pages using the `wget` utility through a subprocess call. The harvest interface is configured to return only English-language texts available in plain text format. The downloaded HTML files are stored locally and then processed to extract links pointing to ZIP archives that contain the book texts.
+
+Each HTML page is parsed using an HTML parser to identify links ending in `.zip`. These links correspond to compressed archives hosted on Project Gutenberg mirrors. In order to ensure reliable downloads, deprecated domains are automatically replaced with active mirror domains before the files are retrieved.
+
+Once a ZIP archive is downloaded, it is processed directly in memory. The script extracts only the `.txt` files from the archive, ignoring other file types such as metadata or auxiliary formats. The extracted text files are then stored in a designated output directory, forming a local collection of raw literary texts.
+
+By automating the discovery, download, and extraction of books, this script enables the efficient collection of a large number of public-domain literary works. The resulting files serve as the raw input for subsequent preprocessing steps, where the texts are cleaned, segmented, and incorporated into the final dataset.
+
+### Project Gutenberg Text Preprocessing
+
+After downloading the raw texts from Project Gutenberg, additional scripts were used to clean and standardize the files before incorporating them into the dataset. These scripts remove metadata inserted by Project Gutenberg, normalize the text format, and convert the files into a structured format suitable for machine learning experiments.
+
+#### Header and Footer Removal
+
+The first script processes all downloaded `.txt` files and removes the standard headers and footers automatically included in Project Gutenberg books. These sections typically contain licensing information, metadata, and other non-content text that is not part of the original work.
+
+The script uses regular expressions to detect the markers indicating the beginning and end of the book content. Everything appearing before the **“START OF THE PROJECT GUTENBERG EBOOK”** marker and after the **“END OF THE PROJECT GUTENBERG EBOOK”** marker is removed, leaving only the actual text of the book.
+
+The script also handles files with different encodings. The encoding is inferred from the filename suffix (for example `-0` for UTF-8 and `-8` for ISO-8859-1). If a file cannot be decoded using the initial encoding, the script automatically retries with a fallback encoding to ensure that the text can still be processed.
+
+#### Parallel Processing
+
+Since the dataset may contain thousands of books, the script uses parallel processing to improve performance. A thread pool is created based on the number of available CPU cores, allowing multiple files to be processed simultaneously.
+
+Before processing, all files are sorted by size and processed in batches. This approach improves efficiency and avoids large files blocking the pipeline. The script also checks whether a cleaned version of a file already exists in the output directory, allowing the execution to resume without reprocessing previously completed files.
+
+
+#### Block Creation
+
+# Missing script
+
+#### Conversion to JSONL Format
+
+After the texts have been cleaned, a second script converts the processed `.txt` files into a structured dataset format. Each file is read and newline characters are replaced with spaces to produce a continuous text block. Consecutive spaces are normalized to ensure consistent formatting.
+
+For each cleaned text file, a JSON object is created with the following structure:
+
+```json
+{
+  "label": "human",
+  "text": "cleaned book text..."
+}
+
+
 
 ## Open Library
 
@@ -209,6 +255,9 @@ An auxiliary function is provided to update missing or inconsistent publication 
 - Discards overly ambiguous or unreliable year spans.
 
 This step ensures consistent and analyzable temporal metadata across the literary corpus.
+
+
+### 
 
 ---
 

@@ -9,19 +9,38 @@ import numpy as np
 from wordfreq import word_frequency
 from sentence_transformers import SentenceTransformer
 from sklearn.metrics.pairwise import cosine_similarity
+import textstat
+import zstandard as zstd
 
 class Features:
     def __init__(self):
         self.reference_models = {}
+        self._cctx = zstd.ZstdCompressor(level=3)
 
-    def compression_ratio(self, text:str, order=1):
-        """
+    FUNCTION_WORDS = set([
+        "the","a","an","in","on","at","to","for","of","and","or","but",
+        "is","are","was","were","be","been","it","this","that","these",
+        "those","i","you","he","she","we","they"
+    ])
+
+    HEDGE_WORDS = set([
+        "perhaps","potentially","might","may","could","possibly","generally",
+        "typically","often","usually","somewhat","fairly","rather","quite",
+        "apparently","presumably","likely","unlikely","suggest","tend"
+    ])
+
+    TRANSITION_PHRASES = [
+        "furthermore","moreover","additionally","however","nevertheless",
+        "consequently","therefore","thus","in conclusion","in summary",
+        "notably","importantly","specifically","in contrast","on the other hand"
+    ]
+
+    """ def compression_ratio(self, text:str, order=1):
         Calculates compression ratio using Markov model of specified order.
 
         :param text: The text to compress
         :param order: Order of the Markov (PPM) model
         :return: Compression ratio (compressed bits / original bits)
-        """
         if not text:
             return None
         try:
@@ -34,11 +53,21 @@ class Features:
         except Exception as e:
             print(f"[vomm] Crash in compression_ratio: {e}", flush=True)
             traceback.print_exc()
+            return None """
+    
+
+    def compression_ratio(self, text: str, order=1):
+        """Compression ratio using zstd. order param kept for API compatibility."""
+        if not text:
             return None
+        data = text.encode("utf-8")
+        compressed = self._cctx.compress(data)
+        return len(compressed) / len(data)
+    
 
 
-    def nrc(self, text:str, order=1, alphabet_size=256):
-        """
+
+    """ def nrc(self, text:str, order=1, alphabet_size=256):
         Calculates NRC using pre-built reference model if available, otherwise self-reference.
         NRC(x‖y) = C(x‖y) / (|x| * log2 |A|) where y is reference text
 
@@ -46,7 +75,6 @@ class Features:
         :param order: Order of the Markov (PPM) model
         :param alphabet_size: Alphabet size (256 for full ASCII/byte range)
         :return: NRC value (float)
-        """
         if not text:
             return None
 
@@ -67,18 +95,40 @@ class Features:
         except Exception as e:
             print(f"Warning: NRC calculation failed: {e}", flush=True)
             return None
+    """
 
-    def entropy_ratio(self, text:str, order=1):
-        """Calculates the ratio between Markov-based entropy and Shannon entropy for given order."""
+    def nrc(self, text: str, reference_bytes: bytes = None) -> float:
+        """
+        NRC via zstd: how similar is text to the reference corpus.
+        NCD(x, y) = (C(xy) - min(C(x), C(y))) / max(C(x), C(y))
+        
+        If no reference_bytes provided, falls back to self compression ratio.
+        """
+        if not text:
+            return None
+        
+        if reference_bytes is None:
+            return self.compression_ratio(text)
+
+        text_bytes = text.encode("utf-8")
+        combined  = self._cctx.compress(reference_bytes + text_bytes)
+        ref_only  = self._cctx.compress(reference_bytes)
+        text_only = self._cctx.compress(text_bytes)
+
+        min_c = min(len(ref_only), len(text_only))
+        max_c = max(len(ref_only), len(text_only))
+        return (len(combined) - min_c) / max_c if max_c > 0 else None
+
+    def entropy_ratio(self, text: str, order=1):
+        """Ratio between zstd-based entropy estimate and Shannon entropy."""
         if not text:
             return 0
-
         char_counter = Counter(text)
-        shannon_entropy = self.shannon_entropy(char_counter)
-
-        markov_entropy = self.compression_ratio(text, order=order) * 8
-
-        return markov_entropy / shannon_entropy if shannon_entropy > 0 else 0
+        shannon = self.shannon_entropy(char_counter)
+        if shannon == 0:
+            return 0
+        markov_entropy = self.compression_ratio(text) * 8
+        return markov_entropy / shannon
 
     def shannon_entropy(self, char_counter):
         """Computes Shannon entropy using pre-computed character counter."""
@@ -217,11 +267,9 @@ class Features:
         emb = model.encode([text])
         return float(cosine_similarity(emb, reference_embeddings.mean(axis=0, keepdims=True))[0][0])
 
-    def perplexity(self, text: str, order=1):
-        """
+    """ def perplexity(self, text: str, order=1):
         PPM-based perplexity. AI text tends to have lower, more uniform perplexity
         since it generates high-probability sequences.
-        """
         if not text:
             return None
         try:
@@ -232,9 +280,21 @@ class Features:
             return 2 ** (-log_prob / len(data))
         except Exception as e:
             print(f"Warning: perplexity failed: {e}", flush=True)
-            return None
+            return None """
         
-    FUNCTION_WORDS = set(["the","a","an","in","on","at","to","for","of","and","or","but","is","are","was","were","be","been","it","this","that","these","those","i","you","he","she","we","they"])
+    def perplexity(self, text: str, order=1):
+        """
+        Perplexity approximation via compression ratio.
+        Lower compression = more predictable = lower perplexity (AI signal).
+        order param kept for API compatibility.
+        """
+        if not text:
+            return None
+        ratio = self.compression_ratio(text)
+        if ratio is None:
+            return None
+        return 2 ** (ratio * 8)
+    
     def lexical_density(self, words):
         """Ratio of content words to total words. AI text tends to be higher (more formal)."""
         if not words:
@@ -256,4 +316,32 @@ class Features:
         return {
             "coherence_mean":     float(np.mean(similarities)),
             "coherence_variance": float(np.var(similarities))
+        }
+    
+    def vocabulary_richness_per100(self, words):
+        """Unique words in first 100 tokens. More stable than TTR at varying lengths."""
+        if not words:
+            return 0
+        sample = words[:100]
+        return len(set(sample))
+    
+    def hedge_word_ratio(self, words):
+        """AI text overuses hedging language."""
+        if not words:
+            return 0
+        return sum(1 for w in words if w.lower() in self.HEDGE_WORDS) / len(words)
+
+    def transition_phrase_density(self, text):
+        """AI text overuses formal transitional phrases."""
+        text_lower = text.lower()
+        count = sum(text_lower.count(p) for p in self.TRANSITION_PHRASES)
+        words = text.split()
+        return count / len(words) if words else 0
+    
+    def readability_scores(self, text: str):
+        """Flesch-Kincaid, Gunning Fog, SMOG readability scores."""
+        return {
+            "flesch_reading_ease": textstat.flesch_reading_ease(text),
+            "gunning_fog":         textstat.gunning_fog(text),
+            "smog_index":          textstat.smog_index(text),
         }
