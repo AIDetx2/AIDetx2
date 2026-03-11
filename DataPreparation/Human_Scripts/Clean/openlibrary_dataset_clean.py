@@ -11,8 +11,8 @@ from pathlib import Path
 
 INPUT_FOLDER = "Openlibrary_texts"          # folder with downloaded .txt files
 OUTPUT_FILE = "open_library_dataset.jsonl"
-BLOCK_SIZE = 300                # words per block
-MIN_WORDS = 250                 # filter threshold
+BLOCK_SIZE = 1000               # words per block
+MIN_WORDS = 900                 # filter threshold
 
 
 # ===============================
