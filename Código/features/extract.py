@@ -39,7 +39,7 @@ def build_reference_bytes(texts: list, max_chars: int = 500_000) -> bytes:
     return corpus.encode("utf-8")   
 
 # ── 1. Load data ──────────────────────────────────────────────────────────────
-df_human = load_jsonl("human_dataset_final.jsonl", label=0, label_name="human")
+df_human = load_jsonl("human_corpus_final.jsonl", label=0, label_name="human")
 print(f"Human samples : {len(df_human)}")
 
 AI_DIR = "Dataset"

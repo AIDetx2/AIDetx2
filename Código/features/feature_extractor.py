@@ -3,6 +3,7 @@ import numpy as np
 from nltk.tokenize import word_tokenize
 from sentence_transformers import SentenceTransformer
 from features import Features
+from collections import Counter
 
 class FeatureExtractor:
     def __init__(self, reference_models=None, st_model_name="all-MiniLM-L6-v2"):
@@ -13,7 +14,7 @@ class FeatureExtractor:
         
         # Inject pre-built PPM reference models if provided
         if reference_models:
-            self.feat.reference_models = reference_models or {}
+            self.reference_models = reference_models or {}
         
         # Reference embeddings for semantic similarity (set after init)
         self.ai_reference_embeddings   = None
@@ -47,7 +48,6 @@ class FeatureExtractor:
         features["perplexity_1"]        = self.feat.perplexity(text, order=1)
 
         # ── Entropy ───────────────────────────────────────────────────────
-        from collections import Counter
         char_counter = Counter(text)
         features["shannon_entropy"] = self.feat.shannon_entropy(char_counter)
         features["entropy_ratio_1"] = self.feat.entropy_ratio(text, order=1)
