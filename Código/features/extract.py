@@ -138,5 +138,5 @@ else:
         df_raw["label"].tolist()
     )
     df.to_csv("features.csv", index=False)
-    joblib.dump(extractor, "extractor.joblib")
+    joblib.dump(reference_models, "reference_models.joblib")
     print(f"Done. Saved {df.shape[0]} rows, {df.shape[1]} columns to features.csv")

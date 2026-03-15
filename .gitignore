@@ -10,5 +10,12 @@ Dataset
 Código/venv
 Código/features/__pycache__/
 Código/features/human_dataset_final.jsonl
+Código/features/model_*.joblib
+Código/features/extractor.joblib
+Código/features/best_model.joblib
+
+
+Código/features/features.csv
+
 Código/features/human_corpus_final.jsonl
 
