@@ -1,6 +1,4 @@
-import vomm
 import math
-import traceback
 from collections import Counter
 import string
 import nltk
@@ -97,13 +95,41 @@ class Features:
             return None
     """
 
-    def nrc(self, text: str, reference_bytes: bytes = None) -> float:
+    def nrc(self, text: str, reference_dict: zstd.ZstdCompressionDict = None,
+        level: int = 3, alphabet_size: int = 256) -> float:
         """
-        NRC via zstd: how similar is text to the reference corpus.
+        NRC (Normalized Relative Compression) using zstd pre-trained dictionary.
+        NRC(x‖y) = C(x‖y) / (|x| * log2|A|)
+        """
+        if not text:
+            return None
+
+        text_bytes = text.encode("utf-8")
+        text_len   = len(text_bytes)
+        max_bits   = text_len * math.log2(alphabet_size)
+
+        if max_bits == 0:
+            return None
+
+        if reference_dict is None:
+            compressed_bits = len(self._cctx.compress(text_bytes)) * 8
+            return compressed_bits / max_bits
+
+        try:
+            # reference_dict is already ZstdCompressionDict — use directly
+            cctx            = zstd.ZstdCompressor(level=level, dict_data=reference_dict)
+            compressed_bits = len(cctx.compress(text_bytes)) * 8
+            return compressed_bits / max_bits
+        except Exception as e:
+            print(f"Warning: NRC calculation failed: {e}", flush=True)
+            return None
+    
+    """ def ncd(self, text: str, reference_bytes: bytes = None) -> float:
+        
+        NCD via zstd: how similar is text to the reference corpus.
         NCD(x, y) = (C(xy) - min(C(x), C(y))) / max(C(x), C(y))
         
         If no reference_bytes provided, falls back to self compression ratio.
-        """
         if not text:
             return None
         
@@ -117,7 +143,32 @@ class Features:
 
         min_c = min(len(ref_only), len(text_only))
         max_c = max(len(ref_only), len(text_only))
-        return (len(combined) - min_c) / max_c if max_c > 0 else None
+        return (len(combined) - min_c) / max_c if max_c > 0 else None """
+    
+    def ncd(self, text: str, reference_bytes: bytes = None, 
+        max_ref_bytes: int = 8192) -> float:
+        """
+        NCD via zstd: NCD(x,y) = (C(xy) - min(C(x),C(y))) / max(C(x),C(y))
+        reference_bytes is capped to max_ref_bytes to keep text's contribution meaningful.
+        """
+        if not text:
+            return None
+
+        text_bytes = text.encode("utf-8")
+
+        if reference_bytes is None:
+            return self.compression_ratio(text)
+
+        # Cap reference so text stays relevant in joint compression
+        ref = reference_bytes[:max_ref_bytes]
+
+        c_combined  = len(self._cctx.compress(ref + text_bytes))
+        c_ref        = len(self._cctx.compress(ref))
+        c_text       = len(self._cctx.compress(text_bytes))
+
+        min_c = min(c_ref, c_text)
+        max_c = max(c_ref, c_text)
+        return (c_combined - min_c) / max_c if max_c > 0 else None
 
     def entropy_ratio(self, text: str, order=1):
         """Ratio between zstd-based entropy estimate and Shannon entropy."""

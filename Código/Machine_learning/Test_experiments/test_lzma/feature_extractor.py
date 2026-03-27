@@ -1,7 +1,6 @@
 import pandas as pd
 import numpy as np
 from nltk.tokenize import word_tokenize
-from sentence_transformers import SentenceTransformer
 from features import Features
 from collections import Counter
 
@@ -13,8 +12,7 @@ class FeatureExtractor:
         #self.st_model = SentenceTransformer(st_model_name)
         
         # Inject pre-built PPM reference models if provided
-        if reference_models:
-            self.reference_models = reference_models or {}
+        self.reference_models = reference_models or {}
         
         # Reference embeddings for semantic similarity (set after init)
         self.ai_reference_embeddings   = None
@@ -34,18 +32,53 @@ class FeatureExtractor:
         # ── Compression ───────────────────────────────────────────────────
         features["compression_ratio_1"] = self.feat.compression_ratio(text)
         #features["compression_ratio_2"] = self.feat.compression_ratio(text, order=2)
-        if "human" in self.reference_models:
-            features["nrc_human"] = self.feat.nrc(
-                text, self.reference_models["human"]
-            )
-        if "ai" in self.reference_models:
-            features["nrc_ai"] = self.feat.nrc(
-                text, self.reference_models["ai"]
-            )
-        if features.get("nrc_human") is not None and features.get("nrc_ai") is not None:
-            features["nrc_diff"] = features["nrc_human"] - features["nrc_ai"]
-
         features["perplexity_1"]        = self.feat.perplexity(text, order=1)
+
+        # ── NCD ───────────────────────────────────────────────────────────
+        if "human_bytes" in self.reference_models:
+            features["ncd_human"] = self.feat.ncd(
+                text, self.reference_models["human_bytes"], compressor="lzma"
+            )
+        if "ai_bytes" in self.reference_models:
+            features["ncd_ai"] = self.feat.ncd(
+                text, self.reference_models["ai_bytes"], compressor="lzma"
+            )
+        if features.get("ncd_human") is not None and features.get("ncd_ai") is not None:
+            features["ncd_diff"] = features["ncd_human"] - features["ncd_ai"]
+
+        # ── NCSD ──────────────────────────────────────────────────────────
+        if "human_bytes" in self.reference_models:
+            features["ncsd_human"] = self.feat.ncsd(
+                text, self.reference_models["human_bytes"], compressor="lzma"
+            )
+        if "ai_bytes" in self.reference_models:
+            features["ncsd_ai"] = self.feat.ncsd(
+                text, self.reference_models["ai_bytes"], compressor="lzma"
+            )
+        if features.get("ncsd_human") is not None and features.get("ncsd_ai") is not None:
+            features["ncsd_diff"] = features["ncsd_human"] - features["ncsd_ai"] 
+
+        """ # ── NRC (trained ZstdCompressionDict object) ──────────────────────
+        if "human_dict" in self.reference_models:
+            features["nrc_human_1"] = self.feat.nrc(
+                text, self.reference_models["human_dict"], level=3
+            )
+            features["nrc_human_2"] = self.feat.nrc(
+                text, self.reference_models["human_dict"], level=9
+            )
+        if "ai_dict" in self.reference_models:
+            features["nrc_ai_1"] = self.feat.nrc(
+                text, self.reference_models["ai_dict"], level=3
+            )
+            features["nrc_ai_2"] = self.feat.nrc(
+                text, self.reference_models["ai_dict"], level=9
+            )
+
+        for i in ["1", "2"]:
+            h = features.get(f"nrc_human_{i}")
+            a = features.get(f"nrc_ai_{i}")
+            if h is not None and a is not None:
+                features[f"nrc_diff_{i}"] = h - a """
 
         # ── Entropy ───────────────────────────────────────────────────────
         char_counter = Counter(text)

@@ -1,6 +1,5 @@
 import json
 import time
-import os
 from datetime import datetime
 from pathlib import Path
 
@@ -11,7 +10,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 class BatchTextGenerator:
     def __init__(
         self,
-        model_name="mistralai/Mistral-Small-Instruct-2409",
+        model_name="mistralai/Mistral-Nemo-Instruct-2407",
         batch_size=16,
         cache_dir="/data/home/diogo.manuel/model_cache",
     ):
@@ -29,7 +28,7 @@ class BatchTextGenerator:
             model_name,
             cache_dir=cache_dir,
             token=TOKEN,
-            use_fast=False,  # avoids TokenizersBackend error
+            use_fast=False,
         )
 
         # IMPORTANT for decoder-only models
@@ -38,11 +37,13 @@ class BatchTextGenerator:
         if self.tokenizer.pad_token is None:
             self.tokenizer.pad_token = self.tokenizer.eos_token
 
+        # 4-bit quantization — keeps weights at ~7GB, plenty of room for KV cache
         quantization_config = BitsAndBytesConfig(load_in_4bit=True)
-        # Model (FP16 is optimal for RTX A6000)
+
         self.model = AutoModelForCausalLM.from_pretrained(
             model_name,
             cache_dir=cache_dir,
+            token=TOKEN,
             quantization_config=quantization_config,
             device_map="auto",
         )
@@ -155,7 +156,7 @@ class BatchTextGenerator:
         }
 
         self.themes = [
-            # ── Technology & AI (original 10) ──────────────────────────────
+            # ── Technology & AI ────────────────────────────────────────────
             "artificial intelligence in healthcare",
             "machine learning ethics",
             "future of automation",
@@ -167,7 +168,7 @@ class BatchTextGenerator:
             "history of video game consoles",
             "evolution of social media",
 
-            # ── Science & Space (original 10) ──────────────────────────────
+            # ── Science & Space ────────────────────────────────────────────
             "space exploration missions",
             "life on Mars possibilities",
             "black holes and spacetime",
@@ -177,9 +178,9 @@ class BatchTextGenerator:
             "marine biology discoveries",
             "genetic engineering potential",
             "volcanoes and tectonic plates",
-            "deep‑sea exploration",
+            "deep-sea exploration",
 
-            # ── Academic Themes (original 10) ──────────────────────────────
+            # ── Academic Themes ────────────────────────────────────────────
             "ancient Greek philosophy",
             "modern economic theories",
             "history of the Roman Empire",
@@ -191,7 +192,7 @@ class BatchTextGenerator:
             "introduction to political science",
             "ethics in scientific research",
 
-            # ── Art & Creativity (original 10) ─────────────────────────────
+            # ── Art & Creativity ───────────────────────────────────────────
             "digital art techniques",
             "history of classical music",
             "Renaissance art",
@@ -207,7 +208,7 @@ class BatchTextGenerator:
             "the rise of large language models",
             "edge computing and IoT",
             "5G networks and their impact",
-            "open‑source software culture",
+            "open-source software culture",
             "history of the internet",
             "cloud computing fundamentals",
             "natural language processing advances",
@@ -216,14 +217,14 @@ class BatchTextGenerator:
             "smart cities and urban tech",
             "wearable technology trends",
             "digital twins in manufacturing",
-            "no‑code and low‑code platforms",
+            "no-code and low-code platforms",
             "DevOps and continuous integration",
             "API economy and microservices",
             "the metaverse concept",
             "digital privacy and data rights",
             "tech startup ecosystem",
             "semiconductor industry overview",
-            "human‑computer interaction design",
+            "human-computer interaction design",
 
             # ── Health & Medicine ──────────────────────────────────────────
             "mental health awareness",
@@ -244,7 +245,7 @@ class BatchTextGenerator:
             "global pandemic preparedness",
             "physical therapy and rehabilitation",
             "impact of exercise on the brain",
-            "plant‑based diets and health",
+            "plant-based diets and health",
             "mental resilience and stress management",
 
             # ── Environment & Sustainability ───────────────────────────────
@@ -263,7 +264,7 @@ class BatchTextGenerator:
             "soil health and regenerative farming",
             "nuclear energy as a clean option",
             "wind and solar energy scaling",
-            "eco‑tourism and conservation",
+            "eco-tourism and conservation",
             "environmental policy and law",
             "corporate sustainability reporting",
             "the economics of going green",
@@ -322,7 +323,7 @@ class BatchTextGenerator:
             "global trade and tariffs",
             "corporate social responsibility",
             "marketing in the digital age",
-            "product‑led growth strategies",
+            "product-led growth strategies",
             "the sharing economy",
             "leadership styles and effectiveness",
             "economic impact of tourism",
@@ -332,7 +333,7 @@ class BatchTextGenerator:
             "the economics of healthcare",
             "mergers and acquisitions strategy",
             "personal finance and investing basics",
-            "labour market trends post‑pandemic",
+            "labour market trends post-pandemic",
             "the rise of social entrepreneurship",
 
             # ── Education & Learning ───────────────────────────────────────
@@ -343,7 +344,7 @@ class BatchTextGenerator:
             "the future of higher education",
             "learning disabilities and support systems",
             "multilingual education benefits",
-            "project‑based learning",
+            "project-based learning",
             "the role of play in child development",
             "adult education and lifelong learning",
             "AI tutors and personalized learning",
@@ -358,7 +359,7 @@ class BatchTextGenerator:
             "street food cultures around the world",
             "the science of taste and flavor",
             "food security and global hunger",
-            "plant‑based protein alternatives",
+            "plant-based protein alternatives",
             "coffee culture and its global spread",
             "wine production and terroir",
             "the art of baking sourdough bread",
@@ -372,12 +373,12 @@ class BatchTextGenerator:
             # ── Sports & Fitness ───────────────────────────────────────────
             "sports psychology and peak performance",
             "history of the Olympic Games",
-            "e‑sports as a professional career",
+            "e-sports as a professional career",
             "data analytics in professional sports",
             "yoga philosophy and practice",
             "marathon training for beginners",
             "nutrition for athletes",
-            "extreme sports and risk‑taking",
+            "extreme sports and risk-taking",
             "women in sports history",
             "the business of professional football",
 
@@ -402,7 +403,7 @@ class BatchTextGenerator:
             "sustainable travel practices",
             "the Amazon rainforest ecosystem",
             "mountain ecosystems and altitude",
-            "urban vs rural living trade‑offs",
+            "urban vs rural living trade-offs",
             "the influence of geography on history",
 
             # ── Language & Communication ───────────────────────────────────
@@ -410,12 +411,12 @@ class BatchTextGenerator:
             "sign languages and deaf culture",
             "the art of public speaking",
             "persuasive writing techniques",
-            "body language and non‑verbal communication",
+            "body language and non-verbal communication",
             "translation challenges and nuance",
             "endangered languages preservation",
             "slang and generational language change",
             "the history of the English language",
-            "cross‑cultural communication in business",
+            "cross-cultural communication in business",
 
             # ── Law & Governance ───────────────────────────────────────────
             "international human rights law",
@@ -431,7 +432,7 @@ class BatchTextGenerator:
 
             # ── Media & Journalism ─────────────────────────────────────────
             "the rise of podcasting",
-            "misinformation and fact‑checking",
+            "misinformation and fact-checking",
             "history of investigative journalism",
             "streaming services disrupting television",
             "the business model of newspapers",
@@ -442,7 +443,7 @@ class BatchTextGenerator:
             "censorship and freedom of the press",
 
             # ── Personal Development ───────────────────────────────────────
-            "goal‑setting frameworks",
+            "goal-setting frameworks",
             "time management strategies",
             "building a personal brand",
             "overcoming imposter syndrome",
@@ -452,8 +453,16 @@ class BatchTextGenerator:
             "networking skills for introverts",
             "decision fatigue and simplicity",
             "the psychology of procrastination",
-      ]
+        ]
 
+    def _format_prompt(self, raw_prompt: str) -> str:
+        """Apply Mistral Nemo chat template to a raw prompt string."""
+        messages = [{"role": "user", "content": raw_prompt}]
+        return self.tokenizer.apply_chat_template(
+            messages,
+            tokenize=False,
+            add_generation_prompt=True,
+        )
 
     @torch.no_grad()
     def generate_batch(self, prompts, text_type_configs):
@@ -461,7 +470,7 @@ class BatchTextGenerator:
         Generate a batch of texts with variable token limits based on text type.
 
         Args:
-            prompts: List of formatted prompts
+            prompts: List of formatted prompts (already chat-templated)
             text_type_configs: List of config dicts with min_tokens and max_tokens
         """
         inputs = self.tokenizer(
@@ -470,9 +479,12 @@ class BatchTextGenerator:
             padding=True,
             truncation=True,
             max_length=512,
-        ).to("cuda")
+        )
 
-        # Use the maximum values from the batch for generation
+        # Fix: device_map="auto" means we can't assume a single "cuda" device
+        inputs = {k: v.to(next(self.model.parameters()).device) for k, v in inputs.items()}
+
+        # Use the maximum token count from the batch
         max_new_tokens = max(cfg["max_tokens"] for cfg in text_type_configs)
 
         outputs = self.model.generate(
@@ -486,16 +498,13 @@ class BatchTextGenerator:
             eos_token_id=self.tokenizer.eos_token_id,
         )
 
-        decoded = self.tokenizer.batch_decode(
-            outputs, skip_special_tokens=True
-        )
+        # Fix: decode only newly generated tokens, not the prompt
+        input_length = inputs["input_ids"].shape[1]
+        new_tokens = outputs[:, input_length:]
+        decoded = self.tokenizer.batch_decode(new_tokens, skip_special_tokens=True)
 
         results = []
-        for prompt, text in zip(prompts, decoded):
-            if text.startswith(prompt):
-                text = text[len(prompt):].strip()
-                # Post-process to detect and truncate repetitive endings
-
+        for text in decoded:
             text = self._clean_repetitive_text(text)
             results.append(text)
 
@@ -504,7 +513,7 @@ class BatchTextGenerator:
     def _clean_repetitive_text(self, text, window_size=50, threshold=3):
         """
         Detect and truncate text with repetitive endings.
-        This handles line-level and phrase-level repetitions that no_repeat_ngram_size misses.
+        Handles line-level and phrase-level repetitions.
 
         Args:
             text: Generated text
@@ -524,52 +533,42 @@ class BatchTextGenerator:
         count = preceding_text.count(last_chunk)
 
         if count >= threshold:
-            # Find where repetition starts and truncate
             for i in range(len(words) - window_size, 0, -window_size):
-                chunk = ' '.join(words[i:i+window_size])
+                chunk = ' '.join(words[i:i + window_size])
                 if chunk == last_chunk:
                     return ' '.join(words[:i])
 
-        # Check 2: Line-level repetition (common in your example)
+        # Check 2: Line-level repetition
         lines = [l.strip() for l in text.split('\n') if l.strip()]
-        if len(lines) > 5:
-            # Check if last 3 lines are identical
-            if len(lines) >= 3:
-                last_three = lines[-3:]
-                if len(set(last_three)) == 1:  # All three are the same
-                    # Find where this line first started repeating
-                    repeated_line = last_three[0]
-                    for i in range(len(lines) - 4, -1, -1):
-                        if lines[i] != repeated_line:
-                            # Found where repetition starts
-                            return '\n'.join(lines[:i+1])
+        if len(lines) >= 3:
+            last_three = lines[-3:]
+            if len(set(last_three)) == 1:
+                repeated_line = last_three[0]
+                for i in range(len(lines) - 4, -1, -1):
+                    if lines[i] != repeated_line:
+                        return '\n'.join(lines[:i + 1])
 
-        # Check 3: Short phrase repetition (e.g., "Best regards, [Your Name]")
-        # Look at last 20% of text for short repeating patterns
+        # Check 3: Short phrase repetition in the tail
         check_length = max(50, len(words) // 5)
         tail_words = words[-check_length:]
 
-        # Check for patterns of 2-10 words repeating
         for pattern_len in range(2, 11):
             if len(tail_words) < pattern_len * 3:
                 continue
 
             pattern = ' '.join(tail_words[-pattern_len:])
-            # Count occurrences in the tail
             tail_text = ' '.join(tail_words)
             occurrences = tail_text.count(pattern)
 
-            # If pattern repeats 3+ times in tail, it's likely bad
             if occurrences >= 3:
-                # Find first occurrence of this pattern in tail
                 pattern_words = pattern.split()
                 for i in range(len(tail_words) - pattern_len + 1):
-                    if tail_words[i:i+pattern_len] == pattern_words:
-                        # Truncate at this point
+                    if tail_words[i:i + pattern_len] == pattern_words:
                         truncate_at = len(words) - check_length + i
                         return ' '.join(words[:truncate_at])
 
         return text
+
 
 def append_to_disk(path, entry):
     with open(path, "a", encoding="utf-8") as f:
@@ -579,7 +578,7 @@ def append_to_disk(path, entry):
 def generate_texts(
     num_texts=10_000,
     batch_size=16,
-    output_file="seed_texts_mistral_1.jsonl",
+    output_file="seed_texts_nemo.jsonl",
 ):
     output_file = Path(output_file)
 
@@ -607,7 +606,9 @@ def generate_texts(
         configs = []
         for _, tt, theme in batch:
             text_config = generator.text_types[tt]
-            prompts.append(text_config["prompt"].format(theme))
+            # Fix: apply chat template to every prompt
+            raw = text_config["prompt"].format(theme)
+            prompts.append(generator._format_prompt(raw))
             configs.append({
                 "min_tokens": text_config["min_tokens"],
                 "max_tokens": text_config["max_tokens"],
@@ -637,7 +638,7 @@ def generate_texts(
         rate = completed / elapsed
 
         print(
-            f"Batch {i//batch_size + 1} | "
+            f"Batch {i // batch_size + 1} | "
             f"{batch_time:.1f}s | "
             f"{avg:.2f}s/text | "
             f"{rate:.2f} texts/s | "
@@ -646,8 +647,8 @@ def generate_texts(
 
     total = time.time() - start
     print("\nDONE")
-    print(f"Total time: {total/3600:.2f} hours")
-    print(f"Average: {total/num_texts:.2f} s/text")
+    print(f"Total time: {total / 3600:.2f} hours")
+    print(f"Average: {total / num_texts:.2f} s/text")
 
 
 if __name__ == "__main__":

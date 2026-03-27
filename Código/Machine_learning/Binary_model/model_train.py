@@ -104,6 +104,7 @@ print(f"\nBest model: {best_name} (CV F1: {best_f1:.4f})")
 #print(f"Best model saved as best_model.joblib") """
 
 import pandas as pd
+import os
 from sklearn.model_selection import train_test_split, cross_val_score
 from sklearn.pipeline import Pipeline
 from sklearn.impute import SimpleImputer
@@ -116,8 +117,12 @@ from xgboost import XGBClassifier
 from sklearn.metrics import classification_report
 import joblib
 
+MODELS_DIR = "test_no_ncd"
+os.makedirs(MODELS_DIR, exist_ok=True)
+print(f"Models will be saved to: {MODELS_DIR}/")
+
 # ── Load precomputed features ─────────────────────────────────────────────────
-df = pd.read_csv("features.csv")   # ← just load the file, no extraction
+df = pd.read_csv("features_4.csv")   # ← just load the file, no extraction
 X  = df.drop(columns=["label"])
 y  = df["label"]
 
@@ -130,7 +135,7 @@ classifiers = {
     "GNB": GaussianNB(),
     "SVM": LinearSVC(C=1.0, max_iter=2000),
     "KNN": KNeighborsClassifier(n_neighbors=5),
-    "XGB": XGBClassifier(n_estimators=200, use_label_encoder=False, eval_metric="logloss"),
+    "XGB": XGBClassifier(n_estimators=200, eval_metric="logloss"),
     "MLP": MLPClassifier(hidden_layer_sizes=(128, 64), max_iter=300, random_state=42),
 }
 
@@ -152,7 +157,11 @@ for name, clf in classifiers.items():
     print(classification_report(y_test, y_pred, target_names=["Human", "AI"]))
 
     results[name] = {"cv_f1_mean": cv.mean(), "cv_f1_std": cv.std()}
-    joblib.dump(pipeline, f"model_{name}.joblib")
+    #joblib.dump(pipeline, f"model_{name}.joblib")
+
+    model_path = os.path.join(MODELS_DIR, f"model_{name}.joblib")
+    joblib.dump(pipeline, model_path)
+    print(f"Saved: {model_path}")
 
     if cv.mean() > best_f1:
         best_f1, best_name, best_pipeline = cv.mean(), name, pipeline
@@ -163,4 +172,7 @@ for name, res in sorted(results.items(), key=lambda x: x[1]["cv_f1_mean"], rever
     print(f"{name:6s}  CV F1: {res['cv_f1_mean']:.4f} +/- {res['cv_f1_std']:.4f}")
 
 print(f"\nBest model: {best_name} (CV F1: {best_f1:.4f})")
-joblib.dump(best_pipeline, "best_model.joblib")
+#joblib.dump(best_pipeline, "best_model.joblib")
+best_path = os.path.join(MODELS_DIR, "best_model.joblib")
+joblib.dump(best_pipeline, best_path)
+print(f"Best model saved: {best_path}")

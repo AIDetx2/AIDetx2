@@ -77,17 +77,56 @@ if __name__ == "__main__":
     # ── Sample texts to test ──────────────────────────────────────────────────
     sample_texts = [
         # Likely AI
-        "Morning light slipped through cracked blinds, painting the room in gold. Elena stretched, feeling the crisp air of a new day buzzing against her skin "
-
-        #Human-like
-        "Hi my name is Diogo, I am a student at University of Aveiro and i am 22 years old."
+        "Creativity often emerges in unexpected moments, shaped by curiosity and persistence. When people explore new ideas without fear of failure, they open the door to innovation and growth. Small experiments, even those that seem insignificant, can lead to meaningful discoveries over time. Consistency plays a crucial role, as progress is rarely the result of a single effort but rather a series of intentional steps. Learning from mistakes strengthens understanding and builds resilience. In a world that changes rapidly, adaptability becomes essential. By staying open-minded and engaged, individuals can continue to evolve, finding new ways to solve problems and express themselves effectively.",
+        #Human
+        "I have nothing to suggest which could effectively settle the solution of this problem. The idea that man should receive intimation of his connection with the surrounding world by a direct feeling which aims from the outset at serving this purpose sounds so strange and is so incongruous with the structure of our psychology that one is justified in attempting a psycho-analytic, that is, genetic explanation of such a feeling. Whereupon the following lines of thought present themselves. Normally there is nothing we are more certain of than the feeling of our self, our own ego. It seems to us an independent unitary thing, sharply outlined against everything else. That this is a deceptive appearance, and that on the contrary the ego extends inwards without any sharp delimitation, into an unconscious mental entity which we call the id and to which it forms a façade, was first discovered by psycho-analytic research, and the latter still has much to tell us about the relations of the ego to the id. But towards the outer world at any rate the ego seems to keep itself clearly and sharply outlined and delimited. There is only one state of mind in which it fails to do this—an unusual state, it is true, but not one that can be judged as pathological.",
     ]
 
     # ── Run predictions ───────────────────────────────────────────────────────
-    print("Loading models...")
+    print("Loading best model...")
     results = predict(
         sample_texts,
         model_path="best_model.joblib",
+        reference_models_path="reference_models.joblib"
+    )
+    print_results(results)
+    print("\n")
+    print("GNB")
+    results = predict(
+        sample_texts,
+        model_path="model_GNB.joblib",
+        reference_models_path="reference_models.joblib"
+    )
+    print_results(results)
+    print("\n")
+    print("KNN")
+    results = predict(
+        sample_texts,
+        model_path="model_KNN.joblib",
+        reference_models_path="reference_models.joblib"
+    )
+    print_results(results)
+    print("\n")
+    print("SVM")
+    results = predict(
+        sample_texts,
+        model_path="model_SVM.joblib",
+        reference_models_path="reference_models.joblib"
+    )
+    print_results(results)
+    print("\n")
+    print("MLP")
+    results = predict(
+        sample_texts,
+        model_path="model_MLP.joblib",
+        reference_models_path="reference_models.joblib"
+    )
+    print_results(results)
+    print("\n")
+    print("XGB")
+    results = predict(
+        sample_texts,
+        model_path="model_XGB.joblib",
         reference_models_path="reference_models.joblib"
     )
     print_results(results)

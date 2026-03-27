@@ -22,6 +22,7 @@
 
 
 
+
 # Possible Features
 
 - NCD(mas é para comparar 2 texos(calcula a similariedade entre 2 textos))
