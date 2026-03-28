@@ -5,7 +5,6 @@
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=4
 #SBATCH --partition=cpu
-#SBATCH --gres=cpu:1
 #SBATCH --mem=16G
 #SBATCH --account=tier2
 
