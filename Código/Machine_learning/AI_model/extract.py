@@ -14,6 +14,7 @@ def load_ai_jsonl(path):
         "meta-llama/Meta-Llama-3.1-8B-Instruct":    "llama",
         "openai/gpt-oss-20b":                        "gpt_oss",
         "deepseek-ai/DeepSeek-R1-Distill-Qwen-14B": "deepseek",
+        "mistralai/Mistral-7B-Instruct-v0.3":       "mistral",
     }
     records = []
     with open(path, "r", encoding="utf-8") as f:
@@ -62,6 +63,7 @@ ai_files = [
     os.path.join(AI_DIR, "llama.jsonl"),
     os.path.join(AI_DIR, "gpt_oss.jsonl"),
     os.path.join(AI_DIR, "deepseek.jsonl"),
+    os.path.join(AI_DIR, "mistral7b.jsonl"),
 ]
 
 df_ai_parts = []
@@ -97,7 +99,7 @@ print(f"  AI bytes       : {len(reference_models['ai_bytes']):,} bytes")
 print(f"  AI dict        : {len(reference_models['ai_dict'].as_bytes()):,} bytes")
 
 
-MIN_CLASS = df_ai_train["label"].value_counts().min()
+""" MIN_CLASS = df_ai_train["label"].value_counts().min()
 MAX_PER_CLASS = min(MIN_CLASS, 20_000)
 
 df_raw = pd.concat([
@@ -106,7 +108,12 @@ df_raw = pd.concat([
 ], ignore_index=True)
 df_raw = df_raw.sample(frac=1, random_state=42).reset_index(drop=True)
 
-print(f"Balanced training pool:\n{df_raw['label'].value_counts()}\n")
+print(f"Balanced training pool:\n{df_raw['label'].value_counts()}\n") """
+
+# ── 4. Use all training samples (no max per class) ───────────────────────────
+df_raw = df_ai_train.sample(frac=1, random_state=42).reset_index(drop=True)
+
+print(f"Training pool (unbalanced):\n{df_raw['label'].value_counts()}\n")
 
 # ── 5. Extract features ───────────────────────────────────────────────────────
 if os.path.exists("features_ai.csv"):
