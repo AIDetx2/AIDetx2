@@ -58,6 +58,7 @@ ai_files = [
     os.path.join(AI_DIR, "llama.jsonl"),
     os.path.join(AI_DIR, "gpt_oss.jsonl"),
     os.path.join(AI_DIR, "deepseek.jsonl"),
+    os.path.join(AI_DIR, "mistral7b.jsonl"),
 ]
 
 df_ai_parts = []
