@@ -47,13 +47,13 @@ def build_reference_dict(texts: list, dict_size: int = 112640) -> zstd.ZstdCompr
 
 
 #HUMAN_DIR = "..\\..\\Dataset\\Human"
-HUMAN_DIR = "../Dataset/Human"
+HUMAN_DIR = "../../Dataset/Human"
 # ── 1. Load data ──────────────────────────────────────────────────────────────
 df_human = load_jsonl(os.path.join(HUMAN_DIR, "human_corpus_final.jsonl"), label=0, label_name="human")
 print(f"Human samples : {len(df_human)}")
 
 #AI_DIR = "..\\..\\Dataset\\AI"
-AI_DIR = "../Dataset/AI"
+AI_DIR = "../../Dataset/AI"
 ai_files = [
     os.path.join(AI_DIR, "llama.jsonl"),
     os.path.join(AI_DIR, "gpt_oss.jsonl"),
