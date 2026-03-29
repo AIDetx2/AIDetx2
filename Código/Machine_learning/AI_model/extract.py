@@ -1,4 +1,4 @@
-from Features.feature_extractor_no_ncd import FeatureExtractor
+from Features.feature_extractor_binary import FeatureExtractor
 import json
 import os
 import joblib

@@ -34,7 +34,7 @@ class FeatureExtractor:
         #features["compression_ratio_2"] = self.feat.compression_ratio(text, order=2)
         features["perplexity_1"]        = self.feat.perplexity(text, order=1)
 
-        """ # ── NCD ───────────────────────────────────────────────────────────
+        # ── NCD ───────────────────────────────────────────────────────────
         if "human_bytes" in self.reference_models:
             features["ncd_human"] = self.feat.ncd(
                 text, self.reference_models["human_bytes"], compressor="bz2"
@@ -56,29 +56,8 @@ class FeatureExtractor:
                 text, self.reference_models["ai_bytes"], compressor="bz2"
             )
         if features.get("ncsd_human") is not None and features.get("ncsd_ai") is not None:
-            features["ncsd_diff"] = features["ncsd_human"] - features["ncsd_ai"] """
+            features["ncsd_diff"] = features["ncsd_human"] - features["ncsd_ai"] 
 
-        """ # ── NRC (trained ZstdCompressionDict object) ──────────────────────
-        if "human_dict" in self.reference_models:
-            features["nrc_human_1"] = self.feat.nrc(
-                text, self.reference_models["human_dict"], level=3
-            )
-            features["nrc_human_2"] = self.feat.nrc(
-                text, self.reference_models["human_dict"], level=9
-            )
-        if "ai_dict" in self.reference_models:
-            features["nrc_ai_1"] = self.feat.nrc(
-                text, self.reference_models["ai_dict"], level=3
-            )
-            features["nrc_ai_2"] = self.feat.nrc(
-                text, self.reference_models["ai_dict"], level=9
-            )
-
-        for i in ["1", "2"]:
-            h = features.get(f"nrc_human_{i}")
-            a = features.get(f"nrc_ai_{i}")
-            if h is not None and a is not None:
-                features[f"nrc_diff_{i}"] = h - a """
 
         # ── Entropy ───────────────────────────────────────────────────────
         char_counter = Counter(text)
@@ -86,12 +65,12 @@ class FeatureExtractor:
         features["entropy_ratio_1"] = self.feat.entropy_ratio(text, order=1)
 
         # ── Lexical ───────────────────────────────────────────────────────
-        features["avg_word_length"]          = self.feat.average_word_length(words, word_count)
+        #features["avg_word_length"]          = self.feat.average_word_length(words, word_count)
         features["lexical_richness"]         = self.feat.lexical_richness(words, word_count)
         features["lexical_density"]          = self.feat.lexical_density(words)
         features["hapax_ratio"]              = self.feat.hapax_ratio(words)
         features["uncommon_word_ratio"]      = self.feat.uncommon_word_ratio(words)
-        features["zipf_deviation"]           = self.feat.zipf_deviation(words)
+        #features["zipf_deviation"]           = self.feat.zipf_deviation(words)
         features["vocabulary_richness_per100"] = self.feat.vocabulary_richness_per100(words)
 
         # ── Structural ────────────────────────────────────────────────────
@@ -110,26 +89,13 @@ class FeatureExtractor:
             features[f"pos_{tag}"] = val
 
         # ── AI-specific markers ───────────────────────────────────────────
-        features["hedge_word_ratio"]        = self.feat.hedge_word_ratio(words)
-        features["transition_phrase_density"] = self.feat.transition_phrase_density(text)
+        #features["hedge_word_ratio"]        = self.feat.hedge_word_ratio(words)
+        #features["transition_phrase_density"] = self.feat.transition_phrase_density(text)
 
         # ── Readability ───────────────────────────────────────────────────
         readability = self.feat.readability_scores(text)
         features.update(readability)
 
-        # ── Semantic (embedding-based) ────────────────────────────────────
-        #coherence = self.feat.semantic_coherence(text, model=self.st_model)
-        #features["coherence_mean"]     = coherence["coherence_mean"]
-        #features["coherence_variance"] = coherence["coherence_variance"]
-
-        #if self.ai_reference_embeddings is not None:
-        #    features["sim_to_ai"] = self.feat.semantic_similarity_to_reference(
-        #        text, self.ai_reference_embeddings, model=self.st_model
-        #    )
-        #if self.human_reference_embeddings is not None:
-        #    features["sim_to_human"] = self.feat.semantic_similarity_to_reference(
-        #        text, self.human_reference_embeddings, model=self.st_model
-        #    )
 
         return features
 
