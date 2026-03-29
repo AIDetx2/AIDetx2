@@ -21,7 +21,7 @@ CONFIG = {
     # ── Change these based on environment ──
     "batch_size":       32,    # A6000: 32-64 | Local CPU/small GPU: 8-16
     "use_amp":          True,  # A6000: True  | Local CPU: False
-    "num_workers":      4,     # A6000: 4     | Local : 0
+    "num_workers":      0,     # A6000: 4     | Local : 0
     # ── Same for both ──
     "max_length":       512,
     "epochs":           10,
@@ -156,7 +156,8 @@ warmup_steps  = int(total_steps * CONFIG["warmup_ratio"])
 scheduler     = get_linear_schedule_with_warmup(optimizer, warmup_steps, total_steps)
 
 # Mixed precision scaler (only for GPU)
-scaler = torch.cuda.amp.GradScaler() if CONFIG["use_amp"] and device.type == "cuda" else None
+#scaler = torch.cuda.amp.GradScaler() if CONFIG["use_amp"] and device.type == "cuda" else None
+scaler = torch.amp.GradScaler("cuda") if CONFIG["use_amp"] and device.type == "cuda" else None
 
 # ── Training functions ────────────────────────────────────────────────────────
 def train_epoch(model, loader, optimizer, scheduler, criterion, scaler):
@@ -172,7 +173,8 @@ def train_epoch(model, loader, optimizer, scheduler, criterion, scaler):
         optimizer.zero_grad()
 
         if scaler:
-            with torch.cuda.amp.autocast():
+            #with torch.cuda.amp.autocast():
+            with torch.amp.autocast("cuda"):
                 logits = model(input_ids, attention_mask)
                 loss   = criterion(logits, labels)
             scaler.scale(loss).backward()
@@ -271,9 +273,9 @@ for epoch in range(1, CONFIG["epochs"] + 1):
     train_loss, train_f1, train_acc = train_epoch(
         model, train_loader, optimizer, scheduler, criterion, scaler
     )
-    val_loss, val_f1, val_acc, _, _, val_threshold = evaluate(model, val_loader, criterion)
+    val_loss, val_f1, val_acc, _, _, val_probs = evaluate(model, val_loader, criterion)
 
-    print(f"  Best threshold: {val_threshold:.4f}")
+    #print(f"  Best threshold: {val_threshold:.4f}")
     print(f"  Train — Loss: {train_loss:.4f}  F1: {train_f1:.4f}  Acc: {train_acc:.4f}")
     print(f"  Val   — Loss: {val_loss:.4f}  F1: {val_f1:.4f}  Acc: {val_acc:.4f}")
 
@@ -281,7 +283,7 @@ for epoch in range(1, CONFIG["epochs"] + 1):
     if val_f1 > best_val_f1:
         best_val_f1 = val_f1
         best_epoch  = epoch
-        best_threshold = val_threshold
+        #best_threshold = val_threshold
         torch.save(model.state_dict(), os.path.join(CONFIG["output_dir"], "best_model.pt"))
         tokenizer.save_pretrained(CONFIG["output_dir"])
         print(f"  ✓ Best model saved (val F1: {val_f1:.4f})")
@@ -296,7 +298,7 @@ for epoch in range(1, CONFIG["epochs"] + 1):
 # ── Final test evaluation ─────────────────────────────────────────────────────
 print(f"\n── Test Evaluation (best model from epoch {best_epoch}) ──")
 model.load_state_dict(torch.load(os.path.join(CONFIG["output_dir"], "best_model.pt")))
-test_loss, test_f1, test_acc, test_preds, test_labels, test_threshold,all_probs = evaluate(
+test_loss, test_f1, test_acc, test_preds, test_labels,all_probs = evaluate(
     model, test_loader, criterion
 )
 plot_precision_recall(test_labels, np.array(all_probs))
@@ -308,7 +310,6 @@ print(classification_report(test_labels, test_preds, target_names=["Human", "AI"
 results = {
     "best_epoch": best_epoch,
     "best_val_f1": best_val_f1,
-    "best_threshold": float(best_threshold),
     "test_f1": test_f1,
     "test_acc": test_acc,
     "config": CONFIG,

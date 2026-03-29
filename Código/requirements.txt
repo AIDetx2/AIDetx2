@@ -10,3 +10,4 @@ textstat
 torch
 transformers
 zstandard
+matplotlib

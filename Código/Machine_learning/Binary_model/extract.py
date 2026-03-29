@@ -86,20 +86,7 @@ print(f"\nReference split:")
 print(f"  Human  — reference: {len(df_human_ref)}, training: {len(df_human_train)}")
 print(f"  AI     — reference: {len(df_ai_ref)},    training: {len(df_ai_train)}")
 
-# ── 3. Build PPM reference models ─────────────────────────────────────────────
-""" 
-print("\nBuilding reference models...")
-reference_models = {
-    "human": {
-        1: build_reference_model(df_human_ref["text"].tolist(), order=1),
-        2: build_reference_model(df_human_ref["text"].tolist(), order=2),
-    },
-    "ai": {
-        1: build_reference_model(df_ai_ref["text"].tolist(), order=1),
-        2: build_reference_model(df_ai_ref["text"].tolist(), order=2),
-    },
-}
-print("Reference models built.") """
+
 
 print("\nBuilding reference bytes...")
 reference_models = {
@@ -113,7 +100,7 @@ print(f"  Human dict     : {len(reference_models['human_dict'].as_bytes()):,} by
 print(f"  AI bytes       : {len(reference_models['ai_bytes']):,} bytes")
 print(f"  AI dict        : {len(reference_models['ai_dict'].as_bytes()):,} bytes")
 
-# ── 4. Merge and shuffle training data ───────────────────────────────────────
+""" # ── 4. Merge and shuffle training data ───────────────────────────────────────
 df_raw = pd.concat([df_human_train, df_ai_train], ignore_index=True)
 df_raw = df_raw.sample(frac=1, random_state=42).reset_index(drop=True)
 
@@ -130,11 +117,11 @@ if len(df_raw) > MAX_SAMPLES:
     )
     df_raw = pd.concat([df_human_sample, df_ai_sample], ignore_index=True)
     df_raw = df_raw.sample(frac=1, random_state=42).reset_index(drop=True)
-    print(f"Capped to {len(df_raw)} samples (balanced)")
+    print(f"Capped to {len(df_raw)} samples (balanced)") """
 
-print(f"\nTraining pool:")
-print(f"  Total         : {len(df_raw)}")
-print(f"  Class distribution:\n{df_raw['label'].value_counts()}\n")
+df_raw = df_ai_train.sample(frac=1, random_state=42).reset_index(drop=True)
+
+print(f"Training pool :\n{df_raw['label'].value_counts()}\n")
 
 
 """ df_raw = pd.concat([df_human_train, df_ai_train], ignore_index=True)
@@ -142,9 +129,9 @@ df_raw = df_raw.sample(frac=1, random_state=42).reset_index(drop=True) """
 
 
 # ── 5. Extract features ───────────────────────────────────────────────────────
-if os.path.exists("features_4.csv"):
-    print("features_3.csv already exists, skipping extraction.")
-    print("Delete features_3.csv to re-extract.")
+if os.path.exists("features_binary.csv"):
+    print("features_binary.csv already exists, skipping extraction.")
+    print("Delete features_binary.csv to re-extract.")
 else:
     print("Extracting features...")
     extractor = FeatureExtractor(reference_models=reference_models)
@@ -152,12 +139,12 @@ else:
         df_raw["text"].tolist(),
         df_raw["label"].tolist()
     )
-    df.to_csv("features_4.csv", index=False)
+    df.to_csv("features_binary.csv", index=False)
     saveable = {
     "human_bytes":      reference_models["human_bytes"],
     "human_dict_bytes": reference_models["human_dict"].as_bytes(),
     "ai_bytes":         reference_models["ai_bytes"],
     "ai_dict_bytes":    reference_models["ai_dict"].as_bytes(),
 }
-    joblib.dump(saveable, "reference_models_4.joblib")
-    print(f"Done. Saved {df.shape[0]} rows, {df.shape[1]} columns to features_4.csv")
+    joblib.dump(saveable, "reference_models_binary.joblib")
+    print(f"Done. Saved {df.shape[0]} rows, {df.shape[1]} columns to features_binary.csv")
