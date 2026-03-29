@@ -101,10 +101,13 @@ print(f"  Human dict     : {len(reference_models['human_dict'].as_bytes()):,} by
 print(f"  AI bytes       : {len(reference_models['ai_bytes']):,} bytes")
 print(f"  AI dict        : {len(reference_models['ai_dict'].as_bytes()):,} bytes")
 
-""" # ── 4. Merge and shuffle training data ───────────────────────────────────────
+# ── 4. Merge and shuffle training data ───────────────────────────────────────
 df_raw = pd.concat([df_human_train, df_ai_train], ignore_index=True)
 df_raw = df_raw.sample(frac=1, random_state=42).reset_index(drop=True)
 
+print(f"Training pool :\n{df_raw['label'].value_counts()}\n")
+
+""" 
 # ── 5. Cap dataset size (balanced) ───────────────────────────────────────────
 MAX_SAMPLES = 50_000
 samples_per_class = MAX_SAMPLES // 2
@@ -119,10 +122,6 @@ if len(df_raw) > MAX_SAMPLES:
     df_raw = pd.concat([df_human_sample, df_ai_sample], ignore_index=True)
     df_raw = df_raw.sample(frac=1, random_state=42).reset_index(drop=True)
     print(f"Capped to {len(df_raw)} samples (balanced)") """
-
-df_raw = df_ai_train.sample(frac=1, random_state=42).reset_index(drop=True)
-
-print(f"Training pool :\n{df_raw['label'].value_counts()}\n")
 
 
 """ df_raw = pd.concat([df_human_train, df_ai_train], ignore_index=True)
