@@ -8,9 +8,8 @@ import zstandard as zstd
 
 
 # ── CONFIG ────────────────────────────────────────────────────────────────
-BLOCK_SIZE = 200
-STRIDE = 100   # overlap (set = BLOCK_SIZE for no overlap)
-
+BLOCK_SIZES = [50, 100, 200, 500]
+STRIDE_RATIO = 0.5  # stride = block_size * ratio
 
 # ── BLOCK FUNCTIONS ───────────────────────────────────────────────────────
 def split_into_blocks(text, block_size, stride):
@@ -27,13 +26,14 @@ def split_into_blocks(text, block_size, stride):
 def expand_dataset(df, block_size, stride):
     rows = []
 
-    for _, row in df.iterrows():
+    for idx, row in df.iterrows():
         blocks = split_into_blocks(row["text"], block_size, stride)
 
         for b in blocks:
             rows.append({
                 "text": b,
-                "label": row["label"]
+                "label": row["label"],
+                "doc_id": idx
             })
 
     return pd.DataFrame(rows)
@@ -112,9 +112,8 @@ print("Reference models built.")
 
 
 # ── CREATE BLOCKS ──────────────────────────────────────────────────────────
-train_blocks = expand_dataset(df_train_main, BLOCK_SIZE, STRIDE)
-val_blocks   = expand_dataset(df_val,        BLOCK_SIZE, STRIDE)
-test_blocks  = expand_dataset(df_test,       BLOCK_SIZE, STRIDE)
+train_blocks = df_train_main.copy()
+val_blocks   = df_val.copy()
 
 print(f"Blocks → Train: {len(train_blocks)}, Val: {len(val_blocks)}, Test: {len(test_blocks)}")
 
@@ -132,16 +131,29 @@ df_val_feat = extractor.extract_dataframe(
     val_blocks["label"].tolist()
 )
 
-df_test_feat = extractor.extract_dataframe(
-    test_blocks["text"].tolist(),
-    test_blocks["label"].tolist()
-)
-
-
 # ── SAVE ───────────────────────────────────────────────────────────────────
 df_train_feat.to_csv("features_train.csv", index=False)
 df_val_feat.to_csv("features_val.csv", index=False)
-df_test_feat.to_csv("features_test.csv", index=False)
+
+for BLOCK_SIZE in BLOCK_SIZES:
+    STRIDE = int(BLOCK_SIZE * STRIDE_RATIO)
+
+    print(f"\n── Processing TEST with BLOCK_SIZE={BLOCK_SIZE}, STRIDE={STRIDE}")
+
+    test_blocks = expand_dataset(df_test, BLOCK_SIZE, STRIDE)
+
+    print(f"Test blocks: {len(test_blocks)}")
+
+    df_test_feat = extractor.extract_dataframe(
+        test_blocks["text"].tolist(),
+        test_blocks["label"].tolist()
+    )
+    df_test_feat["doc_id"] = test_blocks["doc_id"].values
+
+    filename = f"features_test_{BLOCK_SIZE}.csv"
+    df_test_feat.to_csv(filename, index=False)
+
+    print(f"Saved: {filename}")
 
 joblib.dump({
     "human_bytes": reference_models["human_bytes"],
