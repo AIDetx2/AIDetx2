@@ -84,14 +84,16 @@ print(f"Total samples: {len(df_raw)}")
 
 # ── SPLIT BEFORE BLOCKS (CRITICAL) ─────────────────────────────────────────
 df_train, df_temp = train_test_split(
-    df_raw, test_size=0.2, stratify=df_raw["label"], random_state=42
+    df_raw, test_size=0.30, stratify=df_raw["label"], random_state=42
 )
 
 df_val, df_test = train_test_split(
-    df_temp, test_size=0.5, stratify=df_temp["label"], random_state=42
+    df_temp, test_size=0.50, stratify=df_temp["label"], random_state=42
 )
 
-print(f"Train: {len(df_train)} | Val: {len(df_val)} | Test: {len(df_test)}")
+print(f"Train: {len(df_train)} ({len(df_train)/len(df_raw):.0%})")
+print(f"Val:   {len(df_val)} ({len(df_val)/len(df_raw):.0%})")
+print(f"Test:  {len(df_test)} ({len(df_test)/len(df_raw):.0%})")
 
 
 # ── BUILD REFERENCE MODELS (ONLY FROM TRAIN!) ──────────────────────────────
