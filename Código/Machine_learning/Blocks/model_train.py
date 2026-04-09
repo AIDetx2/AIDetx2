@@ -12,17 +12,20 @@ from sklearn.neural_network import MLPClassifier
 from xgboost import XGBClassifier
 from sklearn.metrics import classification_report, f1_score, accuracy_score
 import joblib
+import matplotlib.pyplot as plt
+from collections import Counter
 
 # ── CONFIG ────────────────────────────────────────────────────────────────
 MODELS_DIR = "binary_models"
 os.makedirs(MODELS_DIR, exist_ok=True)
 
+BLOCK_SIZES = [50, 100, 200, 500]
+
 print(f"Models will be saved to: {MODELS_DIR}/")
 
-# ── LOAD DATASETS (NO SPLIT HERE!) ─────────────────────────────────────────
+# ── LOAD DATASETS ─────────────────────────────────────────────────────────
 df_train = pd.read_csv("features_train.csv")
 df_val   = pd.read_csv("features_val.csv")
-df_test  = pd.read_csv("features_test.csv")
 
 X_train = df_train.drop(columns=["label"])
 y_train = df_train["label"]
@@ -30,12 +33,8 @@ y_train = df_train["label"]
 X_val = df_val.drop(columns=["label"])
 y_val = df_val["label"]
 
-X_test = df_test.drop(columns=["label"])
-y_test = df_test["label"]
-
 print(f"Train : {len(X_train)}")
 print(f"Val   : {len(X_val)}")
-print(f"Test  : {len(X_test)}\n")
 
 # ── MODELS ────────────────────────────────────────────────────────────────
 classifiers = {
@@ -59,7 +58,7 @@ for name, clf in classifiers.items():
         ("clf",     clf),
     ])
 
-    # Cross-validation ONLY on training set
+    # Cross-validation on training
     cv = cross_val_score(pipeline, X_train, y_train, cv=5, scoring="f1", n_jobs=-1)
 
     pipeline.fit(X_train, y_train)
@@ -72,38 +71,12 @@ for name, clf in classifiers.items():
     print(f"Validation — F1: {val_f1:.4f} | Acc: {val_acc:.4f}")
     print(classification_report(y_val, y_val_pred, target_names=["Human", "AI"]))
 
-    # ── TEST ─────────────────────────────────────────────────────────────
-    y_test_pred = pipeline.predict(X_test)
-    test_f1     = f1_score(y_test, y_test_pred)
-    test_acc    = accuracy_score(y_test, y_test_pred)
-
-    print(f"Test — F1: {test_f1:.4f} | Acc: {test_acc:.4f}")
-    print(classification_report(y_test, y_test_pred, target_names=["Human", "AI"]))
-
-    # ── DEBUG OUTPUT ─────────────────────────────────────────────────────
-    print("First 20 predictions vs reality:")
-    print(f"{'Index':<8} {'True':>12} {'Predicted':>12} {'Correct':>8}")
-    print("-" * 44)
-
-    y_test_arr = np.array(y_test)
-
-    for i in range(min(20, len(y_test_arr))):
-        true_label = "Human" if y_test_arr[i] == 0 else "AI"
-        pred_label = "Human" if y_test_pred[i] == 0 else "AI"
-        correct    = "✓" if y_test_arr[i] == y_test_pred[i] else "✗"
-        print(f"{i:<8} {true_label:>12} {pred_label:>12} {correct:>8}")
-
-    wrong = np.where(y_test_arr != y_test_pred)[0]
-    print(f"\nWrong: {len(wrong)}/{len(y_test_arr)} ({len(wrong)/len(y_test_arr):.2%})")
-
-    # ── STORE RESULTS ────────────────────────────────────────────────────
+    # Store results
     results[name] = {
         "cv_f1_mean": cv.mean(),
         "cv_f1_std":  cv.std(),
         "val_f1":     val_f1,
         "val_acc":    val_acc,
-        "test_f1":    test_f1,
-        "test_acc":   test_acc,
     }
 
     # Save model
@@ -111,29 +84,96 @@ for name, clf in classifiers.items():
     joblib.dump(pipeline, model_path)
     print(f"Saved: {model_path}")
 
-    # Best model (based on validation)
+    # Track best model
     if val_f1 > best_f1:
         best_f1, best_name, best_pipeline = val_f1, name, pipeline
 
 
 # ── SUMMARY ───────────────────────────────────────────────────────────────
 print("\n══ SUMMARY ══════════════════════════════════════════")
-print(f"{'Model':<8} {'CV F1':>8} {'Val F1':>8} {'Val Acc':>8} {'Test F1':>8} {'Test Acc':>9}")
-print("-" * 55)
+print(f"{'Model':<8} {'CV F1':>8} {'Val F1':>8} {'Val Acc':>8}")
+print("-" * 45)
 
 for name, res in sorted(results.items(), key=lambda x: x[1]["val_f1"], reverse=True):
     print(
         f"{name:<8} "
         f"{res['cv_f1_mean']:>8.4f} "
         f"{res['val_f1']:>8.4f} "
-        f"{res['val_acc']:>8.4f} "
-        f"{res['test_f1']:>8.4f} "
-        f"{res['test_acc']:>9.4f}"
+        f"{res['val_acc']:>8.4f}"
     )
 
 print(f"\nBest model: {best_name} ({best_f1:.4f})")
 
+# ── SAVE BEST MODEL ───────────────────────────────────────────────────────
 best_path = os.path.join(MODELS_DIR, "best_model.joblib")
 joblib.dump(best_pipeline, best_path)
-
 print(f"Best model saved: {best_path}")
+
+
+# ── TEST BEST MODEL ACROSS BLOCK SIZES ────────────────────────────────────
+print(f"\nUsing BEST model: {best_name}")
+print("\n══ TESTING BEST MODEL ACROSS BLOCK SIZES ═════════════════════")
+
+f1_scores = []
+acc_scores = []
+valid_sizes = []
+
+for size in BLOCK_SIZES:
+    filename = f"features_test_{size}.csv"
+
+    if not os.path.exists(filename):
+        print(f"Skipping {filename} (not found)")
+        continue
+
+    df_test = pd.read_csv(filename)
+
+    drop_cols = ["label"]
+    if "doc_id" in df_test.columns:
+        drop_cols.append("doc_id")
+
+    X_test = df_test.drop(columns=drop_cols)
+    y_test = df_test["label"]
+
+    y_pred = best_pipeline.predict(X_test)
+
+    # ── DOCUMENT-LEVEL EVALUATION ────────────────────────────────────────
+    if "doc_id" in df_test.columns:
+        df_test["pred"] = y_pred
+
+        y_true_doc = []
+        y_pred_doc = []
+
+        for doc_id, group in df_test.groupby("doc_id"):
+            true_label = group["label"].iloc[0]
+            pred_label = Counter(group["pred"]).most_common(1)[0][0]
+
+            y_true_doc.append(true_label)
+            y_pred_doc.append(pred_label)
+
+        f1 = f1_score(y_true_doc, y_pred_doc)
+        acc = accuracy_score(y_true_doc, y_pred_doc)
+    else:
+        f1 = f1_score(y_test, y_pred)
+        acc = accuracy_score(y_test, y_pred)
+
+    f1_scores.append(f1)
+    acc_scores.append(acc)
+    valid_sizes.append(size)
+
+    print(f"Block Size {size} → F1: {f1:.4f}, Acc: {acc:.4f}")
+
+
+# ── PLOT RESULTS ─────────────────────────────────────────────────────────
+plt.figure()
+
+plt.plot(valid_sizes, f1_scores, marker='o', label="F1 Score")
+plt.plot(valid_sizes, acc_scores, marker='o', label="Accuracy")
+
+plt.xlabel("Block Size (words)")
+plt.ylabel("Score")
+plt.title(f"Performance vs Text Size ({best_name})")
+plt.legend()
+
+plt.grid()
+plt.savefig("performance_vs_block_size.png")
+plt.show()
