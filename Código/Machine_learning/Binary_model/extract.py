@@ -1,10 +1,9 @@
-from Features.feature_extractor_binary import FeatureExtractor
+from Código.Machine_learning.Features.feature_extractor import FeatureExtractor
 import json
 import os
 import joblib
-#import vomm
 import pandas as pd
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import train_test_split, GroupShuffleSplit
 import zstandard as zstd
 
 
@@ -17,30 +16,20 @@ def load_jsonl(path, label, label_name):
                 continue
             obj = json.loads(line)
             records.append({
+                "doc_id": obj.get("doc_id"),
                 "text":  obj["text"],
                 "label": label,
                 "model": obj.get("model", label_name)
             })
     return pd.DataFrame(records)
 
-
-""" def build_reference_model(texts: list, order: int, max_chars: int = 500_000):
-    corpus = " ".join(texts)
-    corpus = corpus[:max_chars]  # cap to avoid MemoryError
-    data = [ord(c) for c in corpus]
-    model = vomm.ppm()
-    model.fit(data, d=order)
-    return model """
-
 def build_reference_bytes(texts: list, max_chars: int = 500_000) -> bytes:
-    """Concatenate texts and return as bytes for zstd reference compression."""
     corpus = " ".join(texts)
     corpus = corpus[:max_chars]
-    return corpus.encode("utf-8") 
+    return corpus.encode("utf-8")
 
 def build_reference_dict(texts: list, dict_size: int = 112640) -> zstd.ZstdCompressionDict:
     samples = [t.encode("utf-8") for t in texts]
-    # zstd requires each sample to be reasonably sized
     samples = [s for s in samples if len(s) >= 64]
     return zstd.train_dictionary(dict_size, samples)
 
@@ -48,17 +37,17 @@ def build_reference_dict(texts: list, dict_size: int = 112640) -> zstd.ZstdCompr
 
 #HUMAN_DIR = "..\\..\\Dataset\\Human"
 HUMAN_DIR = "../../Dataset/Human"
-# ── 1. Load data ──────────────────────────────────────────────────────────────
-df_human = load_jsonl(os.path.join(HUMAN_DIR, "human_corpus_final.jsonl"), label=0, label_name="human")
+df_human = load_jsonl(os.path.join(HUMAN_DIR, "human_corpus_ids.jsonl"), label=0, label_name="human")
 print(f"Human samples : {len(df_human)}")
 
 #AI_DIR = "..\\..\\Dataset\\AI"
-AI_DIR = "../../Dataset/AI"
+AI_DIR = "../../Dataset/AI_Ids"
 ai_files = [
-    os.path.join(AI_DIR, "llama.jsonl"),
+    os.path.join(AI_DIR, "llama_ids.jsonl"),
     os.path.join(AI_DIR, "gpt_oss.jsonl"),
-    os.path.join(AI_DIR, "deepseek.jsonl"),
-    os.path.join(AI_DIR, "mistral7b.jsonl"),
+    os.path.join(AI_DIR, "deepseek_ids.jsonl"),
+    os.path.join(AI_DIR, "mistral_7b_ids.jsonl"),
+    os.path.join(AI_DIR, "mistral_nemo_ids_updated.jsonl"),
 ]
 
 df_ai_parts = []
@@ -73,21 +62,63 @@ for path in ai_files:
 df_ai = pd.concat(df_ai_parts, ignore_index=True)
 print(f"AI samples    : {len(df_ai)}")
 
-# ── 2. Split off reference data (5% of each class, never used for training) ───
+assert df_human["doc_id"].notna().all(), \
+    "Human dataset contains missing doc_id!"
+
+assert df_ai["doc_id"].notna().all(), \
+    "AI dataset contains missing doc_id!"
+
+print(f"Human unique documents: {df_human['doc_id'].nunique()}")
+print(f"AI unique documents:    {df_ai['doc_id'].nunique()}")
+
 REFERENCE_SIZE = 0.01
 
-df_human_ref,  df_human_train = train_test_split(
-    df_human, test_size=1-REFERENCE_SIZE, random_state=42
+def split_reference_by_doc_id(df, reference_size=0.01, random_state=42):
+    groups = df["doc_id"]
+
+    splitter = GroupShuffleSplit(
+        n_splits=1,
+        test_size=reference_size,
+        random_state=random_state
+    )
+
+    train_idx, ref_idx = next(
+        splitter.split(df, groups=groups)
+    )
+
+    df_ref = df.iloc[ref_idx].reset_index(drop=True)
+    df_train = df.iloc[train_idx].reset_index(drop=True)
+
+    return df_ref, df_train
+
+
+df_human_ref, df_human_train = split_reference_by_doc_id(
+    df_human,
+    reference_size=REFERENCE_SIZE,
+    random_state=42
 )
-df_ai_ref, df_ai_train = train_test_split(
-    df_ai, test_size=1-REFERENCE_SIZE, random_state=42
+
+df_ai_ref, df_ai_train = split_reference_by_doc_id(
+    df_ai,
+    reference_size=REFERENCE_SIZE,
+    random_state=42
 )
+
+human_overlap = set(df_human_ref["doc_id"]) & set(df_human_train["doc_id"])
+ai_overlap = set(df_ai_ref["doc_id"]) & set(df_ai_train["doc_id"])
+
+print(f"\nReference/Training doc_id overlap:")
+print(f"  Human: {len(human_overlap)}")
+print(f"  AI:    {len(ai_overlap)}")
+print(f"Reference human documents: {df_human_ref['doc_id'].nunique()}")
+print(f"Reference AI documents:    {df_ai_ref['doc_id'].nunique()}")
+
+assert len(human_overlap) == 0
+assert len(ai_overlap) == 0
 
 print(f"\nReference split:")
 print(f"  Human  — reference: {len(df_human_ref)}, training: {len(df_human_train)}")
 print(f"  AI     — reference: {len(df_ai_ref)},    training: {len(df_ai_train)}")
-
-
 
 print("\nBuilding reference bytes...")
 reference_models = {
@@ -101,35 +132,15 @@ print(f"  Human dict     : {len(reference_models['human_dict'].as_bytes()):,} by
 print(f"  AI bytes       : {len(reference_models['ai_bytes']):,} bytes")
 print(f"  AI dict        : {len(reference_models['ai_dict'].as_bytes()):,} bytes")
 
-# ── 4. Merge and shuffle training data ───────────────────────────────────────
 df_raw = pd.concat([df_human_train, df_ai_train], ignore_index=True)
 df_raw = df_raw.sample(frac=1, random_state=42).reset_index(drop=True)
 
+assert df_raw["doc_id"].notna().all(), "Some training samples have missing doc_id!"
+print(f"Training documents: {df_raw['doc_id'].nunique()}")
+print(f"Training samples:   {len(df_raw)}")
 print(f"Training pool :\n{df_raw['label'].value_counts()}\n")
 
-""" 
-# ── 5. Cap dataset size (balanced) ───────────────────────────────────────────
-MAX_SAMPLES = 50_000
-samples_per_class = MAX_SAMPLES // 2
-
-if len(df_raw) > MAX_SAMPLES:
-    df_human_sample = df_raw[df_raw["label"] == 0].sample(
-        min(samples_per_class, (df_raw["label"] == 0).sum()), random_state=42
-    )
-    df_ai_sample = df_raw[df_raw["label"] == 1].sample(
-        min(samples_per_class, (df_raw["label"] == 1).sum()), random_state=42
-    )
-    df_raw = pd.concat([df_human_sample, df_ai_sample], ignore_index=True)
-    df_raw = df_raw.sample(frac=1, random_state=42).reset_index(drop=True)
-    print(f"Capped to {len(df_raw)} samples (balanced)") """
-
-
-""" df_raw = pd.concat([df_human_train, df_ai_train], ignore_index=True)
-df_raw = df_raw.sample(frac=1, random_state=42).reset_index(drop=True) """
-
-
-# ── 5. Extract features ───────────────────────────────────────────────────────
-if os.path.exists("features_binary.csv"):
+if os.path.exists("features_binary_allfeatures_wpos.csv"):
     print("features_binary.csv already exists, skipping extraction.")
     print("Delete features_binary.csv to re-extract.")
 else:
@@ -139,12 +150,13 @@ else:
         df_raw["text"].tolist(),
         df_raw["label"].tolist()
     )
-    df.to_csv("features_binary.csv", index=False)
+    df["doc_id"] = df_raw["doc_id"].values
+    df.to_csv("features_binary_allfeatures_wpos.csv", index=False)
     saveable = {
     "human_bytes":      reference_models["human_bytes"],
     "human_dict_bytes": reference_models["human_dict"].as_bytes(),
     "ai_bytes":         reference_models["ai_bytes"],
     "ai_dict_bytes":    reference_models["ai_dict"].as_bytes(),
 }
-    joblib.dump(saveable, "reference_models_binary.joblib")
+    joblib.dump(saveable, "reference_models_binary_allfeatures_wpos.joblib")
     print(f"Done. Saved {df.shape[0]} rows, {df.shape[1]} columns to features_binary.csv")

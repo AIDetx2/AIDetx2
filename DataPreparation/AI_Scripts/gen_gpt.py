@@ -422,8 +422,6 @@ def generate_texts(num_texts: int = 10_000,
             "min_tokens": 700,
             "max_tokens": 1500,
         },
-        "poem": {"prompt": "Write a creative poem about {}. Use vivid imagery and emotion.",
-                 "min_tokens": 100, "max_tokens": 400},
         "summary": {
             "prompt": ("Write a detailed summary of {} that is at least 600 words long. "
                        "Highlight all key points comprehensively."),

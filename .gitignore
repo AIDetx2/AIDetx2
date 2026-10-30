@@ -1,3 +1,49 @@
+#AI_model
+Código/Machine_learning/AI_model/ai_model_featurepermutation_wpos/
+Código/Machine_learning/AI_model/ai_model_final/
+Código/Machine_learning/AI_model/ai_model_hyperparam_tuning_final/
+Código/Machine_learning/AI_model/all_features_wpos/
+Código/Machine_learning/AI_model/features_ai/
+Código/Machine_learning/AI_model/*.csv
+
+#Binary_model
+Código/Machine_learning/Binary_model/binary_model_featurepermutation_wpos/
+Código/Machine_learning/Binary_model/binary_model_final/
+Código/Machine_learning/Binary_model/binary_model_hyperparam_tuning_final/
+Código/Machine_learning/Binary_model/*.csv
+
+#Metrics
+#blocks
+Código/Machine_learning/metrics/blocks/block_eval_*/
+Código/Machine_learning/metrics/blocks/blocks_ai/
+Código/Machine_learning/metrics/blocks/blocks_binary/
+Código/Machine_learning/metrics/blocks/blocks.py
+
+#Feature Permutation
+Código/Machine_learning/metrics/feature_permutation/all_features_wpos/
+Código/Machine_learning/metrics/feature_permutation/features_ai/
+Código/Machine_learning/metrics/feature_permutation/features_binary_final.csv
+Código/Machine_learning/metrics/feature_permutation/features_binary_final_wpos.csv
+Código/Machine_learning/metrics/feature_permutation/fp_*/
+Código/Machine_learning/metrics/feature_permutation/group_fp_*/
+
+#Hybrid Texts
+Código/Machine_learning/metrics/hybrid_texts/batch_results_*/
+Código/Machine_learning/metrics/hybrid_texts/hybrid_evaluation*/
+
+#Unseen texts
+Código/Machine_learning/metrics/unseen_test/AI_text/
+Código/Machine_learning/metrics/unseen_test/books/
+Código/Machine_learning/metrics/unseen_test/human_text/
+Código/Machine_learning/metrics/unseen_test/hybrid_text/
+Código/Machine_learning/metrics/unseen_test/papers/
+Código/Machine_learning/metrics/unseen_test/unseen_features_multiclass.csv
+
+#Stride
+Código/Machine_learning/metrics/stride/stride_experiments*/
+
+
+
 *.zip
 DataPreparation/data/
 DataPreparation/datasets/
@@ -16,6 +62,10 @@ Código/features/extractor.joblib
 Código/features/best_model.joblib
 
 
+
+
+
+
 Código/features/features.csv
 
 Código/features/human_corpus_final.jsonl
@@ -23,6 +73,5 @@ Código/features/human_corpus_final.jsonl
 __pycache__/
 **/__pycache__/
 
-#Remove this later to send final models/features to GitHub
 *.joblib 
 *.csv

@@ -12,28 +12,39 @@ from sklearn.neural_network import MLPClassifier
 from xgboost import XGBClassifier
 from sklearn.metrics import classification_report, f1_score, accuracy_score
 import joblib
+import json
 
-MODELS_DIR = "ai_models"
+MODELS_DIR = "ai_model_no_pos"
 os.makedirs(MODELS_DIR, exist_ok=True)
 print(f"Models will be saved to: {MODELS_DIR}/")
 
-# ── Load features ─────────────────────────────────────────────────────────────
-df = pd.read_csv("features_ai.csv")
+df = pd.read_csv("features_ai_updated.csv")
 X  = df.drop(columns=["label"])
 y  = df["label"]
+
+feature_order = X.columns.tolist()
+with open(os.path.join(MODELS_DIR, "feature_order.json"), "w") as f:
+    json.dump(feature_order, f, indent=4)
 
 print(f"Total samples : {len(df)}")
 print(f"Distribution:\n{y.value_counts()}\n")
 
-# ── Encode labels ─────────────────────────────────────────────────────────────
 le = LabelEncoder()
 y_encoded = le.fit_transform(y)
 joblib.dump(le, os.path.join(MODELS_DIR, "label_encoder.joblib"))
 print(f"Label encoding: {dict(zip(le.classes_, le.transform(le.classes_)))}\n")
 
-# ── 80 / 10 / 10 split ───────────────────────────────────────────────────────
+label_map = {int(encoded): str(original) 
+             for encoded, original in zip(le.transform(le.classes_), le.classes_)}
+
+with open(os.path.join(MODELS_DIR, "label_map.json"), "w") as f:
+    json.dump(label_map, f, indent=4)
+
+print("Label map:", label_map)
+
+#70 / 15 / 15 split
 X_train, X_temp, y_train, y_temp = train_test_split(
-    X, y_encoded, test_size=0.2, stratify=y_encoded, random_state=42
+    X, y_encoded, test_size=0.3, stratify=y_encoded, random_state=42
 )
 X_val, X_test, y_val, y_test = train_test_split(
     X_temp, y_temp, test_size=0.5, stratify=y_temp, random_state=42
@@ -43,7 +54,7 @@ print(f"Train : {len(X_train)} samples ({len(X_train)/len(df):.0%})")
 print(f"Val   : {len(X_val)} samples ({len(X_val)/len(df):.0%})")
 print(f"Test  : {len(X_test)} samples ({len(X_test)/len(df):.0%})\n")
 
-# ── Classifiers ───────────────────────────────────────────────────────────────
+
 classifiers = {
     "GNB": GaussianNB(),
     "SVM": LinearSVC(C=1.0, max_iter=2000),
@@ -63,7 +74,6 @@ for name, clf in classifiers.items():
         ("clf",     clf),
     ])
 
-    # Cross-validate on training set
     cv = cross_val_score(
         pipeline, X_train, y_train,
         cv=5, scoring="f1_macro", n_jobs=-1
@@ -72,21 +82,18 @@ for name, clf in classifiers.items():
 
     pipeline.fit(X_train, y_train)
 
-    # ── Validation set ────────────────────────────────────────────
     y_val_pred = pipeline.predict(X_val)
     val_f1     = f1_score(y_val, y_val_pred, average="macro")
     val_acc    = accuracy_score(y_val, y_val_pred)
     print(f"Validation — F1 macro: {val_f1:.4f}  Accuracy: {val_acc:.4f}")
     print(classification_report(y_val, y_val_pred, target_names=le.classes_))
 
-    # ── Test set ──────────────────────────────────────────────────
     y_test_pred = pipeline.predict(X_test)
     test_f1     = f1_score(y_test, y_test_pred, average="macro")
     test_acc    = accuracy_score(y_test, y_test_pred)
     print(f"Test — F1 macro: {test_f1:.4f}  Accuracy: {test_acc:.4f}")
     print(classification_report(y_test, y_test_pred, target_names=le.classes_))
 
-    # ── First 20 predictions vs reality ──────────────────────────
     print("First 20 predictions vs reality:")
     print(f"{'Index':<8} {'True':>12} {'Predicted':>12} {'Correct':>8}")
     print("-" * 44)
@@ -112,11 +119,9 @@ for name, clf in classifiers.items():
     joblib.dump(pipeline, model_path)
     print(f"Saved: {model_path}")
 
-    # Best model selected by validation F1
     if val_f1 > best_f1:
         best_f1, best_name, best_pipeline = val_f1, name, pipeline
 
-# ── Summary ───────────────────────────────────────────────────────────────────
 print("\n══ SUMMARY ══════════════════════════════════════════")
 print(f"{'Model':<8} {'CV F1':>8} {'Val F1':>8} {'Val Acc':>8} {'Test F1':>8} {'Test Acc':>9}")
 print("-" * 55)
