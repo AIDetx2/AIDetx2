@@ -2,10 +2,12 @@ import json
 import time
 from datetime import datetime
 from pathlib import Path
+from dotenv import load_dotenv
 
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 
+load_dotenv()
 
 class BatchTextGenerator:
     def __init__(
@@ -17,7 +19,7 @@ class BatchTextGenerator:
         self.model_name = model_name
         self.batch_size = batch_size
 
-        TOKEN = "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"
+        API_TOKEN = os.getenv("Hugging_Face")
         Path(cache_dir).mkdir(parents=True, exist_ok=True)
 
         print(f"Loading model: {model_name}")
